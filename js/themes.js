@@ -6,6 +6,11 @@ export const themes = {
   "womens-day": {name:"International Women’s Day", period:"March 1–8", month:3, days:8, color:"#007660"},
   "just-because": {name:"Just Because", period:"One full month", color:"#43249e"}
 }
+// A full calendar month always falls in the highest price tier.
+export function priceFor(days) {
+  const cents = days <= 7 ? 250 : days <= 24 ? 350 : 500
+  return '€' + (cents / 100).toFixed(2)
+}
 export const art = key => 'assets/calendars/'+key+'.webp'
 export function applyTheme(key){
   document.documentElement.style.setProperty('--accent',themes[key].color)

@@ -16,7 +16,7 @@ Pentru orice decizie de produs, design sau tehnologie, aplică următoarele pond
 - Publicul principal este internațional, inclusiv din Statele Unite. România este o piață secundară. Afișează prețurile și percepe plățile în euro în toate țările.
 
 - Site-ul este exclusiv în engleză. Brand internațional fără promovarea originii românești sau asocieri cu afaceri românești.
-- Fără conturi, abonamente sau calendare gratuite. Plată unică de 2,50 € per calendar prin Stripe cu email, după finalizarea personalizării.
+- Fără conturi, abonamente sau calendare gratuite. Plată unică per calendar (7 zile 2,50 €, 8–24 de zile inclusiv 3,50 €, peste 24 de zile 5,00 €) prin Stripe cu email, după finalizarea personalizării.
 
 ## Creare și acces
 

@@ -2,7 +2,7 @@ import {present,surpriseMarkup} from './surprises.js'
 import {preparePhoto} from './photo.js'
 import {voiceRecorder} from './media.js'
 import {$,token} from './site.js'
-import {themes,applyTheme,dates,day,today,pretty,iso,art} from './themes.js'
+import {priceFor,themes,applyTheme,dates,day,today,pretty,iso,art} from './themes.js'
 import {root,popup,attach,board,sample,kinds,complete} from './calendar.js'
 import {save,read} from './storage.js'
 const requested=new URLSearchParams(location.search).get('theme')
@@ -37,7 +37,7 @@ function start(){
       const el=$('#date')
       if(!el.value||!el.validity.valid)return
       const times=dates(select.value,el.value)
-      $('#range').textContent=pretty(times[0])+' – '+pretty(times.at(-1))
+      $('#range').textContent=pretty(times[0])+' – '+pretty(times.at(-1))+' · '+priceFor(times.length)
     }
     $('#date').oninput()
   }
@@ -86,7 +86,7 @@ function openEditor(gift){
   heading.src=art(data.key)
   heading.alt=""
   $(".summary").prepend(heading)
-  $('#tools').innerHTML=`<h3></h3><div class="actions"><progress max="${data.times.length}" value="0" aria-label="Filled days"></progress><button id="preview" class="link">Preview calendar</button><button id="pay" class="btn">${data.id?'View calendar':'Checkout · €2.50'}</button></div><small id="status" role="status"></small>`
+  $('#tools').innerHTML=`<h3></h3><div class="actions"><progress max="${data.times.length}" value="0" aria-label="Filled days"></progress><button id="preview" class="link">Preview calendar</button><button id="pay" class="btn">${data.id?'View calendar':'Checkout · '+priceFor(data.times.length)}</button></div><small id="status" role="status"></small>`
   $('#tools h3').textContent=data.name
   statusText()
   $('#preview').onclick=()=>{
@@ -242,7 +242,7 @@ function checkout(){
     $('#inside button').onclick=()=>edit(empty)
     return
   }
-  popup(`<h2>Checkout · €2.50</h2><p>Test checkout only. No charge or email will be sent.</p><form><label>Email<input type="email" required></label><button class="btn">Simulate payment</button></form>`)
+  popup(`<h2>Checkout · ${priceFor(data.times.length)}</h2><p>Test checkout only. No charge or email will be sent.</p><form><label>Email<input type="email" required></label><button class="btn">Simulate payment</button></form>`)
   $('#inside form').onsubmit=async e=>{
     e.preventDefault()
     $('#inside button').disabled=true

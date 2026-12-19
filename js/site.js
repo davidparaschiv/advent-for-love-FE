@@ -1,4 +1,4 @@
-import {themes,art} from './themes.js'
+import {priceFor,themes,art} from './themes.js'
 export const $ = s=>document.querySelector(s)
 export const token='87d54520c47f42a2bfe75cb63e1329280a498acf10de4dc185bcee66ec0ef841'
 if(location.hash.startsWith('#/view/')) location.replace('calendar.html#'+location.hash.slice(7))
@@ -14,4 +14,6 @@ if($('header')){
 if($('#catalog')){
  $('#catalog').innerHTML=Object.entries(themes).map(([key,t])=>`<a href="create.html?theme=${key}"><img width="1000" height="1000" src="${art(key)}" alt=""><h3>${t.name}</h3><span>${t.period}</span></a>`).join('')
 }
-if($('#prices')) $('#prices').innerHTML=Object.values(themes).map(t=>`<p>${t.name} <strong>€2.50</strong></p>`).join('')
+if($('#prices')) $('#prices').innerHTML=Object.values(themes)
+  .sort((a,b)=>(a.days??31)-(b.days??31))
+  .map(t=>`<p><span>${t.name}<br><small>${t.days??'28–31'} days</small></span><strong>${priceFor(t.days??31)}</strong></p>`).join('')
