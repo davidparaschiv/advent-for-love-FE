@@ -1,0 +1,105 @@
+const {test, expect} = require('@playwright/test')
+
+const sizes = [
+  {width:320,height:568},
+  {width:390,height:844},
+  {width:640,height:360},
+  {width:768,height:900},
+  {width:850,height:650},
+  {width:1280,height:800},
+]
+
+async function fit(page, parent, children) {
+  const issues = await page.locator(parent).evaluate((container, selectors) => {
+    const bounds = container.getBoundingClientRect()
+    return selectors.flatMap(selector => Array.from(container.querySelectorAll(selector), el => {
+      const rect = el.getBoundingClientRect()
+      if (!rect.width || !rect.height) return `${selector} is collapsed`
+      if (rect.left < bounds.left - 2 || rect.right > bounds.right + 2) {
+        return `${selector} spans ${Math.round(rect.left)}–${Math.round(rect.right)}px inside ${Math.round(bounds.left)}–${Math.round(bounds.right)}px`
+      }
+      return null
+    })).filter(Boolean)
+  }, children)
+  expect(issues, `Horizontal fit within ${parent}`).toEqual([])
+}
+
+async function screenshot(page, info, state) {
+  await info.attach(state, {body: await page.screenshot(), contentType:'image/png'})
+}
+
+for (const viewport of sizes) {
+  const size = `${viewport.width}×${viewport.height}`
+  test.describe(size, () => {
+    test.use({viewport})
+
+    test('catalog and navigation fit without clipping', async ({page},info) => {
+      await page.goto('/')
+      await expect(page.locator('#catalog a')).toHaveCount(6)
+      await fit(page, 'body', ['header .bar','main','.hero h1','.hero-gift','#catalog a','footer'])
+      await fit(page, 'header .bar', ['.menu','.logo','.btn'])
+      await screenshot(page,info,'Home')
+      await page.getByRole('button',{name:'Open menu'}).click()
+      for (const link of await page.getByRole('navigation').getByRole('link').all()) {
+        await expect(link).toBeVisible()
+      }
+      await fit(page, '#drawer', ['.close','nav a'])
+      await page.getByRole('link',{name:'Pricing'}).click()
+      await expect(page.locator('#prices strong')).toHaveCount(6)
+      await fit(page, '#prices', ['p span','p strong'])
+    })
+
+    test('long calendar and editor controls stay within their containers', async ({page},info) => {
+      await page.goto('/create.html?theme=just-because')
+      await page.getByLabel('Calendar name').fill('LongCalendarName'.repeat(4))
+      await fit(page, '.setup', ['.cover','.details','input','select','form button'])
+      await page.getByRole('button',{name:'Start creating'}).click()
+      await expect(page.locator('.finale')).toBeVisible()
+      await fit(page, '#workspace', ['.summary','.gift','#bottom'])
+      await fit(page, '.summary', ['#tools h3','#preview','#pay'])
+      await fit(page, '.gift', ['.board','.door'])
+      await page.locator('.finale').click()
+      await expect(page.locator('.studio')).toBeVisible()
+      await fit(page, '.studio', ['.controls','.proof','textarea','#try','button[type=submit]'])
+      await page.locator('textarea').fill('Surprise! '.repeat(145))
+      await page.getByRole('button',{name:'Preview',exact:true}).click()
+      await fit(page, '.proof', ['.surprise','.message'])
+      const controls = await page.locator('.controls').boundingBox()
+      const proof = await page.locator('.proof').boundingBox()
+      if (viewport.width >= 850) expect(controls.x + controls.width).toBeLessThanOrEqual(proof.x + 1)
+      else expect(controls.y + controls.height).toBeLessThanOrEqual(proof.y + 1)
+      await screenshot(page,info,'Calendar editor with long preview')
+      await page.getByRole('button',{name:'Done'}).click()
+      await expect(page.locator('#panel')).toBeHidden()
+      await page.getByRole('button',{name:'Preview calendar'}).click()
+      await page.locator('.finale').click()
+      await expect(page.locator('#panel .surprise')).toBeVisible()
+      await fit(page, '#panel', ['.surprise','.close'])
+    })
+
+    test('voucher stays readable and fully inside the modal with long content', async ({page},info) => {
+      await page.goto('/create.html?theme=birthday')
+      await page.getByLabel('Calendar name').fill('Voucher layout')
+      await page.getByRole('button',{name:'Start creating'}).click()
+      await page.locator('[data-day="0"]').click()
+      await page.getByRole('combobox',{name:'Surprise'}).selectOption('voucher')
+      await page.locator('textarea').fill('A day out together. '.repeat(65))
+      await expect(page.locator('.proof .voucher-bow')).toHaveJSProperty('complete',true)
+      await fit(page,'.proof',['.voucher-card'])
+      await page.getByRole('button',{name:'Done'}).click()
+      await page.getByRole('button',{name:'Preview calendar'}).click()
+      await page.locator('[data-day="0"]').click()
+      await fit(page,'#panel',['.voucher-card','.close'])
+      await fit(page,'.voucher-card',['h2','.message','.voucher-bow'])
+      const endIsReachable = await page.locator('#panel').evaluate(panel => {
+        panel.scrollTop = panel.scrollHeight
+        const card = panel.querySelector('.voucher-card').getBoundingClientRect()
+        return card.bottom <= panel.getBoundingClientRect().bottom + 2
+      })
+      expect(endIsReachable, 'The entire voucher can be reached by scrolling').toBe(true)
+      await screenshot(page,info,'Voucher reveal')
+      await page.getByRole('button',{name:'Close',exact:true}).click()
+      await expect(page.locator('#panel')).toBeHidden()
+    })
+  })
+}

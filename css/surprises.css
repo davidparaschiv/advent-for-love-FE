@@ -70,7 +70,7 @@
   24%{transform:translate(-50%,-55%) scale(1.05) rotate(5deg)}
   55%,100%{opacity:0;transform:translate(calc(-50% + var(--drift)),-105%) scale(.45)}
 }
-.voucher-card{width:min(96%,630px);container-type:inline-size;display:flex;flex-direction:column;justify-content:center;position:relative;min-height:min(56vw,365px);background:linear-gradient(115deg,#f8f6f3,white 65%,#f4f1ed);border:none;border-radius:2px;padding:26px 0;transform:rotate(-4deg);overflow:hidden;box-shadow:0 15px 20px #1f010778,0 3px 1px #e1ded9;animation:voucherFlight 1.25s cubic-bezier(.16,.76,.25,1) both}
+.voucher-card{width:min(96%,630px);container-type:inline-size;display:flex;flex-direction:column;justify-content:center;position:relative;min-height:min(56vw,365px);background:linear-gradient(115deg,#f8f6f3,white 65%,#f4f1ed);border:none;border-radius:2px;padding:26px 0;overflow:hidden;box-shadow:0 15px 20px #1f010778,0 3px 1px #e1ded9;animation:voucherFlight 1.25s cubic-bezier(.16,.76,.25,1) both}
 .voucher-card.grand{animation-delay:1.15s}
 .voucher-card:before{display:none}
 .voucher-card>*:not(.voucher-bow){width:50%;margin-inline:46% 4%}
