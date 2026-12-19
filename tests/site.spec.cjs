@@ -168,3 +168,33 @@ test('recipient sees the available date, future lock and expired state with API 
   await page.reload()
   await expect(page.getByRole('status')).toHaveText('This calendar is not available anymore.')
 })
+
+test('checkout uses the backend flow from any host', async ({page}) => {
+  const calls = []
+  await page.route('**/functions/v1/calendar-checkout/**', async route => {
+    const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    const method = route.request().method()
+    if (method === 'OPTIONS') return route.fulfill({status:204,headers})
+    const action = new URL(route.request().url()).pathname.split('/').pop()
+    calls.push(action)
+    const input = route.request().postDataJSON()
+    if (action === 'prepare') {
+      expect(input.items).toHaveLength(7)
+      expect(input.theme).toBe('birthday')
+      return route.fulfill({headers,json:{uploads:[]}})
+    }
+    expect(action).toBe('pay')
+    return route.fulfill({headers,json:{url:new URL('/pricing.html?checkout-fixture',page.url()).href}})
+  })
+  await startDraft(page, 'birthday')
+  for (let day = 0; day < 7; day++) {
+    await page.locator(`[data-day="${day}"]`).click()
+    await page.locator('textarea').fill('A surprise for you.')
+    await page.getByRole('button',{name:'Done'}).click()
+    await expect(page.locator('#panel')).toBeHidden()
+  }
+  await page.getByRole('button',{name:'Checkout · €2.50'}).click()
+  await page.getByRole('button',{name:'Stripe Secure Pay'}).click()
+  await expect(page).toHaveURL(/pricing\.html\?checkout-fixture$/)
+  expect(calls).toEqual(['prepare','pay'])
+})

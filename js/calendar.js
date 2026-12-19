@@ -1,7 +1,7 @@
 import {present,surpriseMarkup} from './surprises.js'
 import {layout} from './layout.js'
 import {$} from './site.js'
-import {applyTheme,themes,pretty,today,day,dates,iso} from './themes.js'
+import {applyTheme,themes,pretty,today} from './themes.js'
 export const kinds={letter:'Love letter',photo:'Photo',audio:'Voice note',scratch:'Scratch card',voucher:'Date voucher',final:'Final surprise'}
 export const root=$('#workspace')
 const panel=$('#panel')
@@ -30,7 +30,7 @@ export function attach(item){
   const el=document.createElement(item.kind==='audio'?'audio':'img')
   if(item.kind==='audio'){
     el.controls=true
-    el.onerror=()=>{if(media.contains(el))media.textContent='Audio unavailable. Try an MP3 recording.'}
+    el.onerror=()=>{if(media.contains(el))media.textContent='Audio unavailable. Try again.'}
   }
   else {el.className='photo';el.alt='A photo for you'}
   // ArrayBuffers also work in WebKit contexts that reject IndexedDB Blob writes.
@@ -43,31 +43,11 @@ function show(item,last){
   attach(item)
   present(panel,item,last)
 }
-export function sample(key='birthday'){
-  const t=themes[key], now=iso(today()), year=now.slice(0,4)
-  const value=t.month?year:t.days?now:now.slice(0,7)
-  const times=dates(key,value)
-  const local=['localhost','127.0.0.1'].includes(location.hostname)
-  const options=[
-    {kind:'letter',text:'I still smile when I think of our first walk home.'},
-    {kind:'scratch',text:'Tonight, we dance in the kitchen.'},
-    {kind:'voucher',text:'Breakfast in bed for two'},
-    {kind:'letter',text:'My favorite place is right next to you.'}
-  ]
-  if(local) options.splice(0,0,...['land.jpg','port.jpg','r.m4a'].map((f,i)=>({kind:i===2?'audio':'photo',file:'assets/local-test/'+f,text:''})))
-  return {key,times,name:'c1234',items:times.map((_,i)=>i===times.length-1?{kind:'final',text:'Pack a bag. We leave on Friday!'}:{...options[i%options.length]})}
-}
 export const complete=item=>!!item&&(['photo','audio'].includes(item.kind)?!!item.file:!!item.text.trim())
 export function board(data,edit,preview=false,viewer){
   const {key,times,items}=data
   applyTheme(key)
   const now=viewer?.today ?? today()
-  if(!preview&&!edit&&now>times.at(-1)+day){
-    root.className=''
-    panel.close()
-    root.innerHTML='<h2>This calendar is not available anymore.</h2>'
-    return
-  }
   const {slots,columns,rows}=layout(times.length)
   root.className=edit?'stage editing':preview?'stage previewing':'stage'
   root.innerHTML=`<section class="summary"><h1>${themes[key].name}</h1>
@@ -121,7 +101,6 @@ export function board(data,edit,preview=false,viewer){
           return
         }
       }else{
-        if(!preview&&(time>today()||today()>times.at(-1)+day))return board(data)
         show(complete(items[i])?items[i]:{kind:'letter',text:'This day is still empty.'},last)
       }
       if(!preview)localStorage.setItem(id,'1')

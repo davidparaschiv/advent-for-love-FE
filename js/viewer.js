@@ -1,6 +1,4 @@
-import {token,prototype} from './site.js'
-import {read} from './storage.js'
-import {root,sample,board} from './calendar.js'
+import {root,board} from './calendar.js'
 import {readCalendar,readSurprise,parseLink} from './calendar-api.js'
 
 const link=location.hash.slice(1)
@@ -72,25 +70,14 @@ async function remoteBoard(){
   }
 }
 
-async function localBoard(){
-  if(!prototype)return unavailable()
-  const id=link===token ? (await read('name:c1234') || token+'birthday') : link
-  const data=await read('gift:'+id) || (link===token ? {...sample(),id} : null)
-  if(!data)return unavailable()
-  if(data.demo)data.times=sample(data.key).times
-  await loadArt(data.key)
-  board(data)
-  root.removeAttribute('aria-busy')
-  refreshAt=new Date().setHours(24,0,0,0)
-}
-
 function refresh(){
+  if(!remote)return unavailable()
   if(refreshing)return refreshing
   photos.clear()
-  if(remote)document.querySelector("#panel").close()
+  document.querySelector("#panel").close()
   clearTimeout(refreshTimer)
   refreshAt=undefined
-  refreshing=(remote?remoteBoard():localBoard())
+  refreshing=remoteBoard()
     .catch(()=>status('Could not load your calendar.',true))
     .finally(()=>{
       refreshing=null

@@ -8,19 +8,21 @@
   canvas.classList.add('playing')
   let width, height, size, scale
   function resize() {
-    width = innerWidth
-    height = innerHeight
+    const bounds = canvas.getBoundingClientRect()
+    width = bounds.width
+    height = bounds.height
     size = Math.min(width * .32, height * .24, 186)
     scale = Math.min(devicePixelRatio, 2)
-    canvas.width = width * scale
-    canvas.height = height * scale
-    ctx.setTransform(scale, 0, 0, scale, width * scale / 2, height * scale / 2)
+    canvas.width = Math.ceil(width * scale)
+    canvas.height = Math.ceil(height * scale)
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, canvas.width / 2, canvas.height / 2)
   }
   resize()
-  window.addEventListener('resize', resize)
+  const sizeObserver = new ResizeObserver(resize)
+  sizeObserver.observe(canvas)
   function stop() {
     canvas.remove()
-    window.removeEventListener('resize', resize)
+    sizeObserver.disconnect()
     window.removeEventListener('keydown', stop)
   }
   window.addEventListener('keydown', stop)
@@ -60,6 +62,7 @@
     if (t>1.45 && (document.readyState==='complete' || t>3.9)) release ??= time
     const burst = release ? clamp((time-release)/910) : 0
     if (burst===1) return stop()
+    canvas.style.opacity = 1 - clamp((burst - .72) / .28)
     const pulse = 1+.115*Math.pow(Math.max(0,Math.cos((t-1.04)*16)),4)*clamp(t*2-1)
     const radius = Math.hypot(width,height)
     ctx.clearRect(-width/2,-height/2,width,height)

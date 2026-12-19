@@ -1,7 +1,5 @@
-export const prototype=['localhost','127.0.0.1'].includes(location.hostname)
 import {priceFor,themes,art} from './themes.js'
 export const $ = s=>document.querySelector(s)
-export const token='87d54520c47f42a2bfe75cb63e1329280a498acf10de4dc185bcee66ec0ef841'
 if(location.hash.startsWith('#/view/')) location.replace('calendar.html#'+location.hash.slice(7))
 const logo='<span class="logo" role="img" aria-label="Advent for Love"></span>'
 const links='<a href="./">Home</a><a href="services.html">Services</a><a href="pricing.html">Pricing</a><a href="terms.html">Terms & Conditions</a>'

@@ -2,14 +2,13 @@ import {startCheckout,cancelOrder,newOrder,orderStatus,giftLink,loginCalendar,lo
 import {present,surpriseMarkup} from './surprises.js'
 import {preparePhoto} from './photo.js'
 import {voiceRecorder} from './media.js'
-import {$,token,prototype} from './site.js'
+import {$} from './site.js'
 import {priceFor,themes,applyTheme,dates,day,today,pretty,iso,art} from './themes.js'
-import {root,popup,attach,board,sample,kinds,complete} from './calendar.js'
+import {root,popup,attach,board,kinds,complete} from './calendar.js'
 import {save,read} from './storage.js'
 const requested=new URLSearchParams(location.search).get('theme')
 let draft=await read('draft')
-const session=prototype&&localStorage.getItem('creator')
-let current=session&&await read('gift:'+session)
+let current
 let editorSession=localStorage.getItem('editorSession')
 if(editorSession && !requested){
   try{
@@ -56,7 +55,7 @@ function start(){
   $('form').onsubmit=async e=>{
     e.preventDefault()
     const name=$('#name').value.trim()
-    if(!name||(prototype&&(name.toLowerCase()==='c1234'||await read('name:'+name.toLowerCase()))))return alert('Please choose a different calendar name.')
+    if(!name)return
     if(draft&&!confirm('Replace your current draft?'))return
     if(draft?.order){
       try{await cancelOrder(draft.order)}
@@ -74,50 +73,29 @@ function login(){
   $('#inside form').onsubmit=async e=>{
     e.preventDefault()
     const name=$('#user').value.trim().toLowerCase()
-    const demo=name==='c1234'
-    const id=prototype && (await read('name:'+name) || (demo ? token+"birthday" : null))
-    if(!id){
-      const button=$('#inside form button')
-      const notice=$('#inside small')
-      button.disabled=true
-      try{
-        const key=await loginCalendar(name,$('#pass').value)
-        const gift=await loadEditor(key)
-        if(!button.isConnected){
-          await logoutCalendar(key)
-          return
-        }
-        localStorage.setItem('editorSession',key)
-        localStorage.removeItem('creator')
-        editorSession=key
-        gift.name=name
-        $('#panel').close()
-        openEditor(gift)
-      }catch(error){
-        notice.textContent=error.status===401?'Check your calendar name and password.':
-          error.status===429?'Too many attempts. Try again later.':'Could not load your calendar. Try again.'
-      }finally{button.disabled=false}
-      return
-    }
-    if($('#pass').value!=='c1234'){
-      $('#inside small').textContent='Check your calendar name and password.'
-      return
-    }
-    const gift=await read('gift:'+id)||{...sample(),id,demo:true}
-    if(gift.demo)gift.times=sample(gift.key).times
-    await save('gift:'+id,gift)
-    localStorage.setItem('creator',id)
-    $('#panel').close()
-    openEditor(gift)
+    const button=$('#inside form button')
+    const notice=$('#inside small')
+    button.disabled=true
+    try{
+      const key=await loginCalendar(name,$('#pass').value)
+      const gift=await loadEditor(key)
+      if(!button.isConnected){
+        await logoutCalendar(key)
+        return
+      }
+      localStorage.setItem('editorSession',key)
+      editorSession=key
+      gift.name=name
+      $('#panel').close()
+      openEditor(gift)
+    }catch(error){
+      notice.textContent=error.status===401?'Check your calendar name and password.':
+        error.status===429?'Too many attempts. Try again later.':'Could not load your calendar. Try again.'
+    }finally{button.disabled=false}
   }
 }
 function openEditor(gift){
   data=gift
-  if(data.demo){
-    data.times=sample(data.key).times
-    data.name="c1234"
-    save("name:c1234",data.id)
-  }
   board(data,edit)
   const heading=document.createElement("img")
   heading.src=art(data.key)
@@ -140,7 +118,6 @@ function openEditor(gift){
   $('#bottom').innerHTML='<button class="link">Exit calendar</button>'
   $('#bottom button').onclick=async()=>{
     await persist()
-    localStorage.removeItem('creator')
     if(data.nameHash){
       localStorage.removeItem('editorSession')
       await logoutCalendar(editorSession).catch(()=>alert('Signed out here. Server session could not be revoked.'))
@@ -158,7 +135,7 @@ async function persist(){
   if(data.nameHash)return
   clearTimeout(timer)
   try{
-    await save(data.id?'gift:'+data.id:'draft',data)
+    await save('draft',data)
     statusText()
   }catch(error){
     $('#status').textContent='Could not save. Check your browser storage.'
@@ -319,64 +296,47 @@ function checkout(){
     $('#inside button').onclick=()=>edit(empty)
     return
   }
-  if(!prototype){
-    popup('<h2>Checkout · '+priceFor(data.times.length)+'</h2><form><label>Calendar name<input required maxlength="60"></label><small role="status"></small><button class="btn">Stripe Secure Pay</button></form>')
-    const form=$('#inside form')
-    const name=form.querySelector('input')
-    name.value=data.name
-    form.onsubmit=async event=>{
-      event.preventDefault()
-      const status=form.querySelector('small')
-      if(!name.value.trim())return
-      const submit=form.querySelector('button')
-      submit.disabled=name.disabled=$('#panel .close').disabled=true
-      $('#panel').oncancel=e=>e.preventDefault()
-      status.textContent='Preparing your calendar…'
-      try{
-        if(data.order && name.value.trim()!==data.name){
-          await cancelOrder(data.order)
-          delete data.order
-        }
-        data.name=name.value.trim()
-        $('#tools h3').textContent=data.name
-        data.order??=newOrder()
-        await persist()
-        await startCheckout(data,n=>status.textContent='Files uploaded: '+n)
-      }catch(error){
-        status.textContent=error.status===409?'Name reserved or payment pending. Check your email or choose another name.':
-          error.status===429?'Too many attempts. Please try later.':
-          error.status===400?'Check the dates and files in your calendar.':
-          error.message.startsWith('Check the file')?error.message:'Checkout interrupted. Your draft is saved. Try again.'
-      }finally{
-        submit.disabled=name.disabled=$('#panel .close').disabled=false
-        $('#panel').oncancel=null
+  popup('<h2>Checkout · '+priceFor(data.times.length)+'</h2><form><label>Calendar name<input required maxlength="60"></label><small role="status"></small><button class="btn">Stripe Secure Pay</button></form>')
+  const form=$('#inside form')
+  const name=form.querySelector('input')
+  name.value=data.name
+  form.onsubmit=async event=>{
+    event.preventDefault()
+    const status=form.querySelector('small')
+    if(!name.value.trim())return
+    const submit=form.querySelector('button')
+    submit.disabled=name.disabled=$('#panel .close').disabled=true
+    $('#panel').oncancel=e=>e.preventDefault()
+    status.textContent='Preparing your calendar…'
+    try{
+      if(data.order && name.value.trim()!==data.name){
+        await cancelOrder(data.order)
+        delete data.order
       }
+      data.name=name.value.trim()
+      $('#tools h3').textContent=data.name
+      data.order??=newOrder()
+      await persist()
+      await startCheckout(data,n=>status.textContent='Files uploaded: '+n)
+    }catch(error){
+      status.textContent=error.status===409?'Name reserved or payment pending. Check your email or choose another name.':
+        error.status===429?'Too many attempts. Please try later.':
+        error.status===400?'Check the dates and files in your calendar.':
+        error.message.startsWith('Check the file')?error.message:'Checkout interrupted. Your draft is saved. Try again.'
+    }finally{
+      submit.disabled=name.disabled=$('#panel .close').disabled=false
+      $('#panel').oncancel=null
     }
-    return
-  }
-  popup(`<h2>Checkout · ${priceFor(data.times.length)}</h2><p>Test checkout only. No charge or email will be sent.</p><form><label>Email<input type="email" required></label><button class="btn">Simulate payment</button></form>`)
-  $('#inside form').onsubmit=async e=>{
-    e.preventDefault()
-    $('#inside button').disabled=true
-    const id=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
-    const gift={...data,id}
-    await save('gift:'+id,gift)
-    await save('name:'+data.name.toLowerCase(),id)
-    await save('draft',null)
-    localStorage.setItem('creator',id)
-    openEditor(gift)
-    share()
   }
 }
 function share(){
-  const url=new URL(data.nameHash?giftLink(data):'calendar.html#'+data.id,location.href)
-  popup('<h2>Your calendar</h2><p>This test link works only in this browser.</p><input readonly aria-label="Calendar link"><div class="actions"><button class="link">Copy link</button><a class="btn">View calendar</a></div>')
-  if(data.nameHash)$('#inside p').remove()
-  $('#inside input').value=url.href
-  $('#inside a').href=url.href
+  const url=giftLink(data)
+  popup('<h2>Your calendar</h2><input readonly aria-label="Calendar link"><div class="actions"><button class="link">Copy link</button><a class="btn">View calendar</a></div>')
+  $('#inside input').value=url
+  $('#inside a').href=url
   $('#inside button').onclick=async e=>{
     $('#inside input').select()
-    await navigator.clipboard.writeText(url.href)
+    await navigator.clipboard.writeText(url)
     e.target.textContent='Copied'
   }
 }

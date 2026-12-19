@@ -23,10 +23,10 @@ Pentru orice decizie de produs, design sau tehnologie, aplică următoarele pond
 - Editorul include previzualizare interactivă completă, independentă de restricțiile de dată. Fără câmpuri pentru numele partenerilor, fotografie de copertă sau dedicație generală.
 - Numele calendarului este unic în aplicație. Backendul va valida unicitatea și va trimite parola generată prin email după plată. Nu afișa parola generată în interfață.
 - „Create calendar” include crearea unui calendar nou și accesul la editarea unuia existent prin nume și parolă. La redeschidere, folosește automat tema salvată, fără selector. Fără pagină separată „Enter calendar”. Reține sesiunea creatorului în browser fără a salva parola în clar. „Exit calendar” la baza paginii șterge datele locale de acces.
-- Destinatarul deschide direct calendarul doar pentru vizualizare, fără autentificare, printr-un link cu identificator unic lung trimis prin email de backend. Pentru prototip folosește ruta relativă de test ./#/view/87d54520c47f42a2bfe75cb63e1329280a498acf10de4dc185bcee66ec0ef841
+- Destinatarul deschide direct calendarul doar pentru vizualizare, fără autentificare, printr-un link cu identificator unic lung trimis prin email de backend.
 - Salvează automat progresul în browser înainte de plată, astfel încât creatorul să poată relua editarea ulterior.
-- Calendarul rămâne accesibil inclusiv în ziua următoare ultimei zile. De la începutul celei de-a doua zile după final, afișează „This calendar is not available anymore.”
-- Deocamdată simulează local fluxurile, fără apeluri backend, plăți sau emailuri reale. Date de test comune tuturor temelor exclusiv în prototip: nume c1234, parolă c1234.
+- Calendarul se închide la miezul nopții după ultima zi, conform fusului orar și stării furnizate de backend. Afișează „This calendar is not available anymore.” când accesul a expirat.
+- Frontendul folosește backendul pentru autentificare, checkout Stripe și accesul destinatarului. Datele simulate sunt permise în testele automate.
 - Ziua curentă se deschide la apăsare. Zilele viitoare sunt blocate. Zilele trecute rămân accesibile. Păstrează vizibil deschise zilele deja deschise și afișează surpriza mărită la reapăsare.
 - Christmas 1–24 decembrie, Valentine's Day 1–14 februarie, International Women's Day 1–8 martie, Birthday și Anniversary câte 7 zile până la eveniment inclusiv, Just Because întreaga lună selectată (28–31 zile).
 
@@ -54,7 +54,7 @@ Răspunde concis, strict la ce întreabă utilizatorul. Evită justificările ș
 
 - Folosește HTML semantic, CSS și JavaScript nativ organizat în module ES. Fără framework-uri. Păstrează codul simplu de citit și de modificat de către proprietarul proiectului.
 - Poți alege biblioteci JavaScript punctuale când simplifică implementarea. Pentru animații, începe cu CSS și Web Animations API.
-- Lucrează exclusiv la frontend în acest proiect. Backendul va fi dezvoltat separat și încă nu există.
+- Lucrează exclusiv la frontend în acest proiect. Backendul este gestionat separat.
 - Păstrează site-ul compatibil cu găzduirea statică pe GitHub Pages, inclusiv atunci când este publicat într-un subdirector.
 - Permite adaptarea calendarului la evenimente diferite, fără a limita produsul la Crăciun.
 

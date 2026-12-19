@@ -24,6 +24,14 @@ async function fit(page, parent, children) {
   expect(issues, `Horizontal fit within ${parent}`).toEqual([])
 }
 
+async function waitForEntrance(locator) {
+  await locator.evaluate(async element => {
+    const finite = element.getAnimations().filter(animation =>
+      Number.isFinite(animation.effect?.getComputedTiming().endTime))
+    await Promise.allSettled(finite.map(animation => animation.finished))
+  })
+}
+
 async function screenshot(page, info, state) {
   await info.attach(state, {body: await page.screenshot(), contentType:'image/png'})
 }
@@ -35,6 +43,7 @@ for (const viewport of sizes) {
 
     test('catalog and navigation fit without clipping', async ({page},info) => {
       await page.goto('/')
+      await expect(page.locator('#intro')).toBeHidden()
       await expect(page.locator('#catalog a')).toHaveCount(6)
       await fit(page, 'body', ['header .bar','main','.hero h1','.hero-gift','#catalog a','footer'])
       await fit(page, 'header .bar', ['.menu','.logo','.btn'])
@@ -63,6 +72,8 @@ for (const viewport of sizes) {
       await fit(page, '.studio', ['.controls','.proof','textarea','#try','button[type=submit]'])
       await page.locator('textarea').fill('Surprise! '.repeat(145))
       await page.getByRole('button',{name:'Preview',exact:true}).click()
+      await expect(page.locator('.proof .unwrapping')).toBeAttached()
+      await waitForEntrance(page.locator('.proof .surprise'))
       await fit(page, '.proof', ['.surprise','.message'])
       const controls = await page.locator('.controls').boundingBox()
       const proof = await page.locator('.proof').boundingBox()
@@ -74,6 +85,7 @@ for (const viewport of sizes) {
       await page.getByRole('button',{name:'Preview calendar'}).click()
       await page.locator('.finale').click()
       await expect(page.locator('#panel .surprise')).toBeVisible()
+      await waitForEntrance(page.locator('#panel .surprise'))
       await fit(page, '#panel', ['.surprise','.close'])
     })
 
@@ -89,6 +101,7 @@ for (const viewport of sizes) {
       await page.getByRole('button',{name:'Done'}).click()
       await page.getByRole('button',{name:'Preview calendar'}).click()
       await page.locator('[data-day="0"]').click()
+      await waitForEntrance(page.locator('#panel .voucher-card'))
       await fit(page,'#panel',['.voucher-card','.close'])
       await fit(page,'.voucher-card',['h2','.message','.voucher-bow'])
       const endIsReachable = await page.locator('#panel').evaluate(panel => {
@@ -100,6 +113,70 @@ for (const viewport of sizes) {
       await screenshot(page,info,'Voucher reveal')
       await page.getByRole('button',{name:'Close',exact:true}).click()
       await expect(page.locator('#panel')).toBeHidden()
+    })
+  })
+}
+
+test('animated intro covers the viewport to the bottom after resize', async ({page},info) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.setViewportSize({width:390,height:640})
+  await page.goto('/', {waitUntil:'domcontentloaded'})
+  const canvas = page.locator('#intro.playing')
+  await expect(canvas).toBeVisible()
+  async function checkCoverage() {
+    await expect.poll(() => canvas.evaluate(el => {
+      const rect = el.getBoundingClientRect()
+      const pixels = el.getContext('2d')
+      return {
+        covered: rect.bottom >= (window.visualViewport?.height ?? innerHeight) - 1,
+        painted: [0, el.width - 1].every(x => pixels.getImageData(x, el.height - 1, 1, 1).data[3] === 255),
+      }
+    })).toEqual({covered:true,painted:true})
+  }
+  await checkCoverage()
+  await page.setViewportSize({width:390,height:800})
+  await checkCoverage()
+  await screenshot(page,info,'Intro after viewport resize')
+  await expect(canvas).toBeHidden({timeout:6500})
+  await expect(page.getByRole('link',{name:'Choose a calendar'})).toBeVisible()
+})
+
+for (const viewport of [sizes[0],sizes[2],sizes[5]]) {
+  test.describe(`form and surprise containers at ${viewport.width}px`, () => {
+    test.use({viewport})
+    test('login, checkout and media editor controls stay reachable', async ({page},info) => {
+      await page.goto('/create.html?theme=birthday')
+      await page.getByRole('button',{name:'Open an existing calendar'}).click()
+      await waitForEntrance(page.locator('#panel'))
+      await fit(page,'#panel',['form','input','button'])
+      await page.getByRole('button',{name:'Close',exact:true}).click()
+      await expect(page.locator('#panel #user')).toHaveCount(0)
+      await page.locator('.setup').getByLabel('Calendar name').fill('Layout check')
+      await page.getByRole('button',{name:'Start creating'}).click()
+      await page.locator('[data-day="0"]').click()
+      const type = page.getByRole('combobox',{name:'Surprise'})
+      for (const kind of ['letter','photo','audio','scratch']) {
+        await test.step(kind,async () => {
+          await type.selectOption(kind)
+          await fit(page,'.studio',['.controls','.proof','textarea'])
+          await fit(page,'.proof',['.surprise'])
+          if (kind === 'photo') {
+            await page.getByLabel('Photograph').setInputFiles('assets/brand/logo-ribbon.webp')
+            await expect(page.locator('.proof img.photo')).toBeVisible()
+            await fit(page,'.surprise',['.photo'])
+          }
+          if (kind === 'audio') {
+            await expect(page.locator('.mic')).toBeVisible()
+            await fit(page,'.studio',['.voice','.mic','.voice-meter i'])
+          }
+          if (kind === 'scratch') await fit(page,'.scratch',['canvas'])
+        })
+      }
+      await screenshot(page,info,'Scratch-card editor')
+      await page.getByRole('button',{name:'Close',exact:true}).click()
+      await page.getByRole('button',{name:'Checkout · €2.50'}).click()
+      await waitForEntrance(page.locator('#panel'))
+      await fit(page,'#panel',['h2','p','.btn'])
     })
   })
 }
