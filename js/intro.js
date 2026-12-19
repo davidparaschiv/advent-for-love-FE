@@ -6,6 +6,8 @@
     screenLayer.remove()
     return
   }
+  document.documentElement.classList.add('showing-intro')
+  setTimeout(stop, 5600)
   screenLayer.classList.add('active')
   canvas.classList.add('playing')
   let width, height, size, scale
@@ -22,12 +24,12 @@
   }
   resize()
   function stop() {
+    document.documentElement.classList.remove('showing-intro')
     screenLayer.remove()
     window.removeEventListener('keydown', stop)
   }
   window.addEventListener('keydown', stop)
   screenLayer.onclick = stop
-  setTimeout(stop, 5600)
 
   const heart = new Path2D('M0 .92 C-.22 .7 -1 .22 -1 -.29 C-1 -.94 -.32 -1.08 0 -.58 C.32 -1.08 1 -.94 1 -.29 C1 .22 .22 .7 0 .92Z')
   const random = Math.random
@@ -63,7 +65,10 @@
     if (t>1.45 && (document.readyState==='complete' || t>3.9)) release ??= time
     const burst = release ? clamp((time-release)/910) : 0
     if (burst===1) return stop()
-    if (burst && !screenLayer.classList.contains('revealing')) screenLayer.classList.add('revealing')
+    if (burst && !screenLayer.classList.contains('revealing')) {
+      document.documentElement.classList.remove('showing-intro')
+      screenLayer.classList.add('revealing')
+    }
     canvas.style.opacity = 1 - clamp((burst - .72) / .28)
     const pulse = 1+.115*Math.pow(Math.max(0,Math.cos((t-1.04)*16)),4)*clamp(t*2-1)
     const radius = Math.hypot(width,height)
