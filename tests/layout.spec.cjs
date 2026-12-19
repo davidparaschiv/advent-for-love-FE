@@ -182,7 +182,7 @@ for (const viewport of [sizes[0],sizes[2],sizes[5]]) {
       }
       await screenshot(page,info,'Scratch-card editor')
       await page.getByRole('button',{name:'Close',exact:true}).click()
-      await page.getByRole('button',{name:'Checkout · €2.50'}).click()
+      await page.getByRole('button',{name:'Checkout Now',exact:true}).click()
       await waitForEntrance(page.locator('#panel'))
       await fit(page,'#panel',['h2','p','.btn'])
     })

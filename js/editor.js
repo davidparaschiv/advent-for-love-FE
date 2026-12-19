@@ -101,7 +101,7 @@ function openEditor(gift){
   heading.src=art(data.key)
   heading.alt=""
   $(".summary").prepend(heading)
-  $('#tools').innerHTML=`<h3></h3><div class="actions"><progress max="${data.times.length}" value="0" aria-label="Filled days"></progress><button id="preview" class="link">Preview calendar</button><button id="pay" class="btn">${data.id?'View calendar':'Checkout · '+priceFor(data.times.length)}</button></div><small id="status" role="status"></small>`
+  $('#tools').innerHTML=`<h3></h3><div class="actions"><progress max="${data.times.length}" value="0" aria-label="Filled days"></progress><button id="preview" class="link">Preview calendar</button><button id="pay" class="btn">${data.id?'View calendar':'Checkout Now'}</button></div><small id="status" role="status"></small>`
   $('#tools h3').textContent=data.name||''
   statusText()
   $('#preview').onclick=()=>{
@@ -348,7 +348,11 @@ function checkout(){
         ? 'Could not prepare your calendar for payment. Your draft is saved. Try again.'
         : error.status===422?'Some files are missing. Try checkout again to finish uploading.':
         error.status===410?'These calendar dates have expired. Start a new calendar.':
-        error.status===409?'Name reserved or payment pending. Check your email or choose another name.':
+        error.status===409 && error.route==='calendar-checkout/prepare'
+        ? 'This name or order is unavailable. If you haven’t paid, try a different calendar name.':
+        error.status===409 && error.route==='calendar-checkout/cancel'
+        ? 'Could not cancel the previous checkout. Check your payment and try again in two minutes.':
+        error.status===409?'This checkout is no longer available or already in progress. Check your payment before trying again.':
         error.status===429?'Too many attempts. Please try later.':
         error.status===400?'Check the dates and files in your calendar.':
         error.message.startsWith('Check the file')?error.message:'Checkout interrupted. Your draft is saved. Try again.'

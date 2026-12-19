@@ -81,12 +81,12 @@ async function startDraft(page, theme) {
   await page.getByRole('button', {name: 'Start creating'}).click()
 }
 
-test('each occasion creates the right number of days and shows its checkout price', async ({page}) => {
+test('each occasion creates the right number of days and shows Checkout Now', async ({page}) => {
   const calendars = {
-    birthday: [7,'€2.50'], anniversary: [7,'€2.50'], valentines: [14,'€3.50'],
-    'womens-day': [8,'€3.50'], christmas: [24,'€3.50'], 'just-because': [29,'€5.00'],
+    birthday: 7, anniversary: 7, valentines: 14,
+    'womens-day': 8, christmas: 24, 'just-because': 29,
   }
-  for (const [theme,[days,price]] of Object.entries(calendars)) {
+  for (const [theme,days] of Object.entries(calendars)) {
     await test.step(theme, async () => {
       if (theme !== 'birthday') page.once('dialog', dialog => dialog.accept())
       await page.goto('/create.html?theme=' + theme)
@@ -98,7 +98,7 @@ test('each occasion creates the right number of days and shows its checkout pric
       await page.getByRole('button', {name: 'Start creating'}).click()
       await expect(page.locator('.door')).toHaveCount(days)
       await expect(page.locator('.finale')).toHaveAttribute('data-day', String(days - 1))
-      await expect(page.getByRole('button', {name: 'Checkout · ' + price})).toBeVisible()
+      await expect(page.getByRole('button', {name: 'Checkout Now', exact:true})).toBeVisible()
     })
   }
 })
@@ -127,7 +127,7 @@ test('draft survives reload and the recipient preview opens and closes', async (
   await page.locator('#panel').click({position:{x:4,y:4}})
   await expect(page.locator('#panel')).toBeHidden()
   await page.getByRole('button', {name:'Back to editor'}).click()
-  await page.getByRole('button', {name:'Checkout · €2.50'}).click()
+  await page.getByRole('button', {name:'Checkout Now',exact:true}).click()
   await expect(page.getByText('Fill every day before checkout.')).toBeVisible()
 })
 
@@ -179,6 +179,44 @@ test('recipient sees the available date, future lock and expired state with API 
   await expect(page.getByRole('status')).toHaveText('This calendar is not available anymore.')
 })
 
+async function openBirthdayCheckout(page) {
+  await startDraft(page, 'birthday')
+  for (let day = 0; day < 7; day++) {
+    await page.locator(`[data-day="${day}"]`).click()
+    await page.locator('textarea').fill('A surprise for you.')
+    await page.getByRole('button',{name:'Done'}).click()
+    await expect(page.locator('#panel')).toBeHidden()
+  }
+  await page.getByRole('button',{name:'Checkout Now',exact:true}).click()
+}
+
+test('checkout handles empty 409 responses without losing the order', async ({page}) => {
+  const calls = []
+  const orders = []
+  await page.route('**/functions/v1/calendar-checkout/**', async route => {
+    const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers})
+    const action = new URL(route.request().url()).pathname.split('/').pop()
+    calls.push(action)
+    orders.push(route.request().postDataJSON().order)
+    if (action === 'prepare' && calls.length > 1) return route.fulfill({headers,json:{uploads:[]}})
+    return route.fulfill({status:409,headers,body:''})
+  })
+  await openBirthdayCheckout(page)
+  const submit = page.getByRole('button',{name:'Continue to Stripe'})
+  const status = page.locator('.checkout [role=status]')
+  await submit.click()
+  await expect(status).toContainText('This name or order is unavailable')
+  await submit.click()
+  await expect(status).toContainText('Check your payment before trying again')
+  await page.locator('.checkout input').fill('Another calendar')
+  await submit.click()
+  await expect(status).toContainText('Could not cancel the previous checkout')
+  await expect(submit).toBeEnabled()
+  expect(calls).toEqual(['prepare','prepare','pay','cancel'])
+  expect(new Set(orders).size).toBe(1)
+})
+
 test('checkout uses the backend flow from any host', async ({page}) => {
   const calls = []
   const orders = []
@@ -200,14 +238,7 @@ test('checkout uses the backend flow from any host', async ({page}) => {
     if (!paymentAvailable) return route.fulfill({status:503,headers,json:{error:'Checkout unavailable'}})
     return route.fulfill({headers,json:{url:new URL('/pricing.html?checkout-fixture',page.url()).href}})
   })
-  await startDraft(page, 'birthday')
-  for (let day = 0; day < 7; day++) {
-    await page.locator(`[data-day="${day}"]`).click()
-    await page.locator('textarea').fill('A surprise for you.')
-    await page.getByRole('button',{name:'Done'}).click()
-    await expect(page.locator('#panel')).toBeHidden()
-  }
-  await page.getByRole('button',{name:'Checkout · €2.50'}).click()
+  await openBirthdayCheckout(page)
   await expect(page.getByRole('heading',{name:'Review your order'})).toBeVisible()
   await expect(page.locator('.checkout-total dd')).toHaveText('€2.50')
   const stripe = page.getByRole('img',{name:'Stripe',exact:true})
