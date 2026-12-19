@@ -109,7 +109,13 @@ test('draft survives reload and the recipient preview opens and closes', async (
   await page.locator('textarea').fill('See you under the stars.')
   await expect(page.locator('.proof .message')).toHaveText('See you under the stars.')
   await page.getByRole('button', {name:'Preview', exact:true}).click()
-  await expect(page.locator('.studio form')).toBeVisible()
+  await expect(page.locator('.studio')).toBeHidden()
+  await expect(page.locator('#inside > .surprise .message')).toHaveText('See you under the stars.')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#try')).toBeFocused()
+  await page.locator('#try').click()
+  await page.locator('#panel').click({position:{x:4,y:4}})
+  await expect(page.locator('textarea')).toHaveValue('See you under the stars.')
   await page.getByRole('button', {name:'Done'}).click()
   await expect(page.locator('[data-day="0"]')).toHaveClass(/done/)
   await expect(page.locator('#status')).toContainText('1 of 7')
@@ -131,6 +137,10 @@ test('editor attaches an image and reveals a scratch strip using the keyboard', 
   await page.getByRole('combobox', {name:'Surprise'}).selectOption('photo')
   await page.getByLabel('Photograph').setInputFiles('assets/brand/logo-ribbon.webp')
   await expect(page.locator('.proof .photo')).toHaveJSProperty('complete', true)
+  await page.locator('#try').click()
+  await expect.poll(() => page.locator('#inside > .surprise .photo').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0)
+  await page.locator('#panel .close').click()
+  await expect.poll(() => page.locator('.proof .photo').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0)
   await page.getByRole('button', {name:'Done'}).click()
   await page.locator('[data-day="1"]').click()
   await page.getByRole('combobox', {name:'Surprise'}).selectOption('scratch')
@@ -171,6 +181,8 @@ test('recipient sees the available date, future lock and expired state with API 
 
 test('checkout uses the backend flow from any host', async ({page}) => {
   const calls = []
+  const orders = []
+  let paymentAvailable = false
   await page.route('**/functions/v1/calendar-checkout/**', async route => {
     const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
     const method = route.request().method()
@@ -178,12 +190,14 @@ test('checkout uses the backend flow from any host', async ({page}) => {
     const action = new URL(route.request().url()).pathname.split('/').pop()
     calls.push(action)
     const input = route.request().postDataJSON()
+    orders.push(input.order)
     if (action === 'prepare') {
       expect(input.items).toHaveLength(7)
       expect(input.theme).toBe('birthday')
       return route.fulfill({headers,json:{uploads:[]}})
     }
     expect(action).toBe('pay')
+    if (!paymentAvailable) return route.fulfill({status:503,headers,json:{error:'Checkout unavailable'}})
     return route.fulfill({headers,json:{url:new URL('/pricing.html?checkout-fixture',page.url()).href}})
   })
   await startDraft(page, 'birthday')
@@ -194,7 +208,18 @@ test('checkout uses the backend flow from any host', async ({page}) => {
     await expect(page.locator('#panel')).toBeHidden()
   }
   await page.getByRole('button',{name:'Checkout · €2.50'}).click()
-  await page.getByRole('button',{name:'Stripe Secure Pay'}).click()
+  await expect(page.getByRole('heading',{name:'Review your order'})).toBeVisible()
+  await expect(page.locator('.checkout-total dd')).toHaveText('€2.50')
+  const stripe = page.getByRole('img',{name:'Stripe',exact:true})
+  await expect.poll(() => stripe.evaluate(img => img.naturalWidth)).toBeGreaterThan(0)
+  expect(await page.locator('.checkout').evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(
+    await page.locator('.checkout').evaluate(el => el.clientWidth))
+  await page.getByRole('button',{name:'Continue to Stripe'}).click()
+  await expect(page.getByText('Could not open Stripe Checkout. Your draft is saved. Try again.')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Continue to Stripe'})).toBeEnabled()
+  paymentAvailable = true
+  await page.getByRole('button',{name:'Continue to Stripe'}).click()
   await expect(page).toHaveURL(/pricing\.html\?checkout-fixture$/)
-  expect(calls).toEqual(['prepare','pay'])
+  expect(calls).toEqual(['prepare','pay','prepare','pay'])
+  expect(new Set(orders).size).toBe(1)
 })

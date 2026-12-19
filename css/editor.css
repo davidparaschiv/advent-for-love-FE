@@ -37,7 +37,7 @@ body:has(.previewing) :is(header,footer){display:none}
 .studio form [type=submit]:disabled{grid-column:1/-1}
 .proof{display:grid;grid-template-columns:minmax(0,1fr);align-content:safe center;justify-items:center;min-width:0;max-height:76svh;overflow:auto;padding:45px 14px;background:radial-gradient(ellipse at top,#a70a29,#4d0011);text-align:center}
 .proof .placeholder{width:58%;border:6px solid white;box-shadow:0 4px 16px #2002;margin-top:18px;transform:rotate(-3deg)}
-.studio:not(.replaying) :is(.grand,.crown,.surprise,.voucher-bow,.envelope-flap){animation:none}
+.studio :is(.grand,.crown,.surprise,.voucher-bow,.envelope-flap){animation:none}
 .studio .message{animation:none}
 .studio .message:empty{display:block}
 .studio .message:empty:after{content:"Your message";opacity:.55}
@@ -49,6 +49,25 @@ body:has(.previewing) :is(header,footer){display:none}
  .studio .proof{min-height:520px;max-height:85svh;padding-inline:30px}
 }
 .studio .proof{position:relative;isolation:isolate}
-.proof .unwrapping{position:absolute}
-.proof .present{width:min(44%,190px)}
-.studio:not(.replaying) .voucher-card:after{animation:none}
+.studio .voucher-card:after{animation:none}
+
+/* Commercial checkout handoff */
+#panel:has(.checkout){
+  --accent:var(--red);width:min(calc(100% - 24px),470px);
+  padding:clamp(20px,5vw,36px);padding-top:46px;
+  border:1px solid #e8dfd9;background:#fff;color:#2e2421
+}
+.checkout{font:400 15px/1.45 system-ui,sans-serif}
+#panel .checkout h2{color:#2e2421;margin:0 0 20px;font-size:clamp(27px,6vw,36px)}
+.checkout-item{display:flex;align-items:center;gap:14px;padding:12px;background:#faf6f2;border:1px solid #eee4dc;border-radius:12px}
+.checkout-item img{display:block;flex:none;border-radius:8px}
+.checkout-item strong{display:block;overflow-wrap:anywhere}
+.checkout-item small,.checkout-provider{color:#645852;font-size:13px}
+.checkout-total{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 0;margin:0;border-bottom:1px solid #eee4dc}
+.checkout-total dd{margin:0;font-size:23px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.checkout form{margin:18px 0 0;gap:12px}
+.checkout form label{color:#2e2421}
+#panel .checkout input{background:#fff;border-color:#ded5cf}
+#panel .checkout .btn{width:100%;margin-top:4px}
+.checkout-provider{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:16px}
+.checkout-provider img{display:block;width:47px;height:auto}

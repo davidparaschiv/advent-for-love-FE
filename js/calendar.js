@@ -10,12 +10,26 @@ function release(){
   panel.querySelector('audio')?.pause()
   if(objectURL) URL.revokeObjectURL(objectURL)
 }
-panel.onclose=()=>{release();$('#inside').replaceChildren()}
-$('#panel .close').onclick=()=>panel.close()
+let returnToEditor
+function dismiss(){
+  if(!returnToEditor)return panel.close()
+  const restore=returnToEditor
+  returnToEditor=null
+  release()
+  restore()
+}
+panel.onclose=()=>{returnToEditor=null;release();$('#inside').replaceChildren()}
+$('#panel .close').onclick=dismiss
+panel.addEventListener('cancel',event=>{
+  if(returnToEditor){
+    event.preventDefault()
+    dismiss()
+  }
+})
 panel.addEventListener('click',event=>{
-  if(panel.querySelector('.studio'))return
+  if(!panel.contains(event.target) || panel.querySelector('.studio'))return
   const card=panel.querySelector('.surprise')
-  if(card && !card.contains(event.target))panel.close()
+  if(card && !card.contains(event.target))dismiss()
 })
 export function popup(html){
   release()
@@ -38,9 +52,12 @@ export function attach(item){
   el.src=typeof file==='string'?file:(objectURL=URL.createObjectURL(file))
   media.append(el)
 }
-function show(item,last){
+export function showSurprise(item,last,onDismiss){
+  returnToEditor=onDismiss
   popup(surpriseMarkup(item.kind,last))
   attach(item)
+  panel.scrollTop=0
+  panel.querySelector('.close').focus({preventScroll:true})
   present(panel,item,last)
 }
 export const complete=item=>!!item&&(['photo','audio'].includes(item.kind)?!!item.file:!!item.text.trim())
@@ -92,7 +109,7 @@ export function board(data,edit,preview=false,viewer){
           const item=await viewer.open(i)
           if(!panel.open || !pending.isConnected)return
           if(!item){panel.close();await viewer.refresh();return}
-          show(item,last)
+          showSurprise(item,last)
         }catch{
           if(panel.open && pending.isConnected){
             pending.removeAttribute('aria-busy')
@@ -101,7 +118,7 @@ export function board(data,edit,preview=false,viewer){
           return
         }
       }else{
-        show(complete(items[i])?items[i]:{kind:'letter',text:'This day is still empty.'},last)
+        showSurprise(complete(items[i])?items[i]:{kind:'letter',text:'This day is still empty.'},last)
       }
       if(!preview)localStorage.setItem(id,'1')
       b.classList.add('open')

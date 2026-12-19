@@ -34,7 +34,7 @@ async function request(route,payload){
     signal:AbortSignal.timeout(15000),
   })
   if(route==='calendar-view' && [404,410,423].includes(response.status))return null
-  if(!response.ok)throw Object.assign(Error('Calendar request failed'),{status:response.status})
+  if(!response.ok)throw Object.assign(Error('Calendar request failed'),{route,status:response.status})
   return response.json()
 }
 
@@ -117,5 +117,8 @@ export async function startCheckout(data,progress){
   const failure=workers.find(result=>result.status==='rejected')
   if(failure)throw failure.reason
   const checkout=await request('calendar-checkout/pay',{order})
+  if(typeof checkout?.url!=='string'||!checkout.url.trim()){
+    throw Object.assign(Error('Missing payment URL'),{route:'calendar-checkout/pay'})
+  }
   location.assign(checkout.url)
 }

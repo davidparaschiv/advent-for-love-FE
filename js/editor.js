@@ -4,7 +4,7 @@ import {preparePhoto} from './photo.js'
 import {voiceRecorder} from './media.js'
 import {$} from './site.js'
 import {priceFor,themes,applyTheme,dates,day,today,pretty,iso,art} from './themes.js'
-import {root,popup,attach,board,kinds,complete} from './calendar.js'
+import {root,popup,attach,showSurprise,board,kinds,complete} from './calendar.js'
 import {save,read} from './storage.js'
 const requested=new URLSearchParams(location.search).get('theme')
 let draft=await read('draft')
@@ -172,12 +172,11 @@ async function edit(i){
   </div>`)
   const studio=$('.studio'),proof=$('.proof')
   const prompts={letter:'Your letter',voucher:'Your gift',photo:'Caption (optional)',audio:'Message (optional)',scratch:'Hidden message',final:'Your final surprise'}
-  function render(replay=false){
+  function render(){
     proof.querySelector('audio')?.pause()
     proof.innerHTML=surpriseMarkup(item.kind,last)
     attach(item)
-    studio.classList.toggle('replaying',replay)
-    present(proof,item,last,replay)
+    present(proof,item,last,false)
     if(!item.file && item.kind==='photo'){
       $('#media').innerHTML='<img class="placeholder" alt="" src="'+art(data.key)+'">'
     }
@@ -190,8 +189,13 @@ async function edit(i){
       else text.focus()
       return
     }
-    render(true)
-    proof.scrollIntoView({block:'nearest',behavior:'instant'})
+    const scrollTop=panel.scrollTop
+    showSurprise(item,last,()=>{
+      $('#inside').replaceChildren(studio)
+      render()
+      panel.scrollTop=scrollTop
+      $('#try').focus({preventScroll:true})
+    })
   }
   const kind=$('#kind'),upload=$('#upload'),text=$('textarea')
   kind.value=item.kind;text.value=item.text
@@ -296,7 +300,24 @@ function checkout(){
     $('#inside button').onclick=()=>edit(empty)
     return
   }
-  popup('<h2>Checkout · '+priceFor(data.times.length)+'</h2><form><label>Calendar name<input required maxlength="60"></label><small role="status"></small><button class="btn">Stripe Secure Pay</button></form>')
+  const days=data.times.length
+  popup(`<section class="checkout">
+    <h2>Review your order</h2>
+    <div class="checkout-item">
+      <img src="${art(data.key)}" width="56" height="56" alt="">
+      <div><strong>${themes[data.key].name} calendar</strong><small>${days} days</small></div>
+    </div>
+    <dl class="checkout-total"><dt>One-time payment</dt><dd>${priceFor(days)}</dd></dl>
+    <form>
+      <label>Calendar name<input required maxlength="60" autocomplete="off"></label>
+      <small role="status"></small>
+      <button class="btn">Continue to Stripe</button>
+    </form>
+    <div class="checkout-provider">
+      <span>Payments processed by</span>
+      <img src="assets/brand/stripe-slate.svg" alt="Stripe">
+    </div>
+  </section>`)
   const form=$('#inside form')
   const name=form.querySelector('input')
   name.value=data.name
@@ -307,7 +328,8 @@ function checkout(){
     const submit=form.querySelector('button')
     submit.disabled=name.disabled=$('#panel .close').disabled=true
     $('#panel').oncancel=e=>e.preventDefault()
-    status.textContent='Preparing your calendar…'
+    submit.textContent='Preparing checkout…'
+    status.textContent=''
     try{
       if(data.order && name.value.trim()!==data.name){
         await cancelOrder(data.order)
@@ -319,11 +341,19 @@ function checkout(){
       await persist()
       await startCheckout(data,n=>status.textContent='Files uploaded: '+n)
     }catch(error){
-      status.textContent=error.status===409?'Name reserved or payment pending. Check your email or choose another name.':
+      if(error.route)console.warn('Checkout request failed',error.route,error.status??'Missing payment URL')
+      status.textContent=error.route==='calendar-checkout/pay' && (error.status>=500 || !error.status)
+        ? 'Could not open Stripe Checkout. Your draft is saved. Try again.'
+        : error.route==='calendar-checkout/prepare' && error.status>=500
+        ? 'Could not prepare your calendar for payment. Your draft is saved. Try again.'
+        : error.status===422?'Some files are missing. Try checkout again to finish uploading.':
+        error.status===410?'These calendar dates have expired. Start a new calendar.':
+        error.status===409?'Name reserved or payment pending. Check your email or choose another name.':
         error.status===429?'Too many attempts. Please try later.':
         error.status===400?'Check the dates and files in your calendar.':
         error.message.startsWith('Check the file')?error.message:'Checkout interrupted. Your draft is saved. Try again.'
     }finally{
+      submit.textContent='Continue to Stripe'
       submit.disabled=name.disabled=$('#panel .close').disabled=false
       $('#panel').oncancel=null
     }
