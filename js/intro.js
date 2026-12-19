@@ -1,10 +1,12 @@
 (() => {
   const canvas = document.querySelector('#intro')
+  const screenLayer = canvas.parentElement
   const ctx = canvas.getContext('2d')
   if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash) {
-    canvas.remove()
+    screenLayer.remove()
     return
   }
+  screenLayer.classList.add('active')
   canvas.classList.add('playing')
   let width, height, size, scale
   function resize() {
@@ -20,12 +22,11 @@
   }
   resize()
   function stop() {
-    canvas.remove()
+    screenLayer.remove()
     window.removeEventListener('keydown', stop)
   }
   window.addEventListener('keydown', stop)
-  canvas.style.pointerEvents = 'auto'
-  canvas.onclick = stop
+  screenLayer.onclick = stop
   setTimeout(stop, 5600)
 
   const heart = new Path2D('M0 .92 C-.22 .7 -1 .22 -1 -.29 C-1 -.94 -.32 -1.08 0 -.58 C.32 -1.08 1 -.94 1 -.29 C1 .22 .22 .7 0 .92Z')
@@ -62,7 +63,7 @@
     if (t>1.45 && (document.readyState==='complete' || t>3.9)) release ??= time
     const burst = release ? clamp((time-release)/910) : 0
     if (burst===1) return stop()
-    if (burst && !canvas.classList.contains("revealing")) canvas.classList.add("revealing")
+    if (burst && !screenLayer.classList.contains('revealing')) screenLayer.classList.add('revealing')
     canvas.style.opacity = 1 - clamp((burst - .72) / .28)
     const pulse = 1+.115*Math.pow(Math.max(0,Math.cos((t-1.04)*16)),4)*clamp(t*2-1)
     const radius = Math.hypot(width,height)

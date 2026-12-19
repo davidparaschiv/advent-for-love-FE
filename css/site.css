@@ -78,13 +78,15 @@ header .btn{margin-left:auto;padding:12px 22px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 #tools h3{overflow-wrap:anywhere}
 @keyframes unfold{from{transform:perspective(400px) rotateY(-85deg)}}
-/* Cover fractional viewport edges and browser toolbar transitions. */
-#intro{
-  position:fixed;inset:-2px auto auto -2px;z-index:10;pointer-events:none;
-  width:calc(100% + 4px);height:calc(100% + 4px);
-  min-height:calc(100dvh + 4px);background:white
+/* Keep the page covered while mobile browser bars expand or collapse. */
+.intro-screen{display:none}
+.intro-screen.active{
+  display:block;position:fixed;inset:0;z-index:10;overflow:hidden;
+  min-height:100lvh;background:white;touch-action:none
 }
-#intro.revealing{background:transparent}
+.intro-screen.active.revealing{background:transparent}
+.intro-screen.active:not(.revealing) ~ :is(header,main,footer){visibility:hidden}
+#intro{display:block;width:100%;height:100%}
 html:has(#intro.playing),body:has(#intro.playing){overflow:hidden;overscroll-behavior:none}
 main:not(:has(.stage)) :is(h2,h3,p,label),#drawer nav,.details .link,#prices strong{ text-shadow:0 1px 1px #99570038 }
 #catalog span,small{color:var(--gold)}
