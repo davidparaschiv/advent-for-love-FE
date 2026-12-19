@@ -8,6 +8,13 @@ import {root,popup,attach,showSurprise,board,kinds,complete} from './calendar.js
 import {save,read} from './storage.js'
 const requested=new URLSearchParams(location.search).get('theme')
 let draft=await read('draft')
+// Suppress browser validation bubbles while preserving required fields and keyboard focus.
+document.addEventListener('invalid',event=>{
+  event.preventDefault()
+  const field=event.target
+  if(field.form?.querySelector(':invalid')===field)field.focus()
+},true)
+let loadFailed=false
 let current
 let editorSession=localStorage.getItem('editorSession')
 if(editorSession && !requested){
@@ -15,7 +22,7 @@ if(editorSession && !requested){
     current=await loadEditor(editorSession)
   }catch(error){
     if([401,410].includes(error.status))localStorage.removeItem('editorSession')
-    else alert('Could not load your calendar. Please try again.')
+    else loadFailed=true
   }
 }
 let data, timer
@@ -28,7 +35,9 @@ function start(){
   <form><label>Occasion<select id="theme">${options}</select></label>
   <label>Calendar name<input id="name" required maxlength="60" pattern=".*\\S.*" autocomplete="off"></label>
   <label id="when"></label><small id="range"></small>
-  <button class="btn">Start creating</button></form></section>`
+  <button class="btn">${draft?'Replace draft and start':'Start creating'}</button>
+  <small id="startStatus" role="status"></small></form></section>`
+  if(loadFailed)$('#login').textContent='Reconnect to your calendar'
   if(draft) $('#resume').onclick=()=>openEditor(draft)
   if(current) $('#resumePaid').onclick=()=>openEditor(current)
   else $('#login').onclick=login
@@ -56,15 +65,35 @@ function start(){
     e.preventDefault()
     const name=$('#name').value.trim()
     if(!name)return
-    if(draft&&!confirm('Replace your current draft?'))return
-    if(draft?.order){
-      try{await cancelOrder(draft.order)}
-      catch{return alert('Please check your previous payment before starting a new calendar.')}
-    }
+    const form=e.currentTarget
+    const status=$('#startStatus')
     const times=dates(select.value,$('#date').value)
     const fresh={name,key:select.value,times,items:times.map(()=>null)}
-    await save('draft',fresh)
-    openEditor(fresh)
+    const controls=root.querySelectorAll('button,input,select')
+    controls.forEach(control=>control.disabled=true)
+    try{
+      if(draft?.order){
+        status.textContent='Closing the previous checkout…'
+        try{await cancelOrder(draft.order)}
+        catch(error){
+          if(error.code==='checkout_busy' && name.normalize('NFC').toLowerCase()===draft.name.normalize('NFC').toLowerCase()){
+            fresh.order=draft.order
+            fresh.needsCancel=true
+          }else if(!['checkout_busy','payment_complete'].includes(error.code)){
+            status.textContent=checkoutNotice(error)
+            return
+          }
+        }
+      }
+      try{await save('draft',fresh)}
+      catch{
+        status.textContent='Could not save your new calendar. Check your browser storage.'
+        return
+      }
+      openEditor(fresh)
+    }finally{
+      if(form.isConnected)controls.forEach(control=>control.disabled=false)
+    }
   }
 }
 function login(){
@@ -117,10 +146,15 @@ function openEditor(gift){
   $('#pay').onclick=()=>data.id?share():checkout()
   $('#bottom').innerHTML='<button class="link">Exit calendar</button>'
   $('#bottom button').onclick=async()=>{
-    await persist()
+    if(!await persist())return
     if(data.nameHash){
       localStorage.removeItem('editorSession')
-      await logoutCalendar(editorSession).catch(()=>alert('Signed out here. Server session could not be revoked.'))
+      try{await logoutCalendar(editorSession)}
+      catch{
+        $('#status').textContent='Signed out on this device. Could not end the server session.'
+        $('#bottom button').onclick=()=>location.replace('create.html')
+        return
+      }
     }
     location.replace('create.html')
   }
@@ -132,24 +166,36 @@ function statusText(){
   $('#status').textContent=filled+' of '+data.times.length+' days filled'+(data.nameHash?'':' · Saved on this device')
 }
 async function persist(){
-  if(data.nameHash)return
+  if(data.nameHash)return true
   clearTimeout(timer)
   try{
     await save('draft',data)
     statusText()
-  }catch(error){
+    return true
+  }catch{
     $('#status').textContent='Could not save. Check your browser storage.'
-    alert('Could not save your calendar. Check your browser storage.')
-    throw error
+    return false
   }
 }
+function checkPayment(){
+  location.replace('create.html?payment=success')
+}
+function checkoutNotice(error){
+  if(error.status===409)return 'Your draft is safe. If you haven’t paid, try again in two minutes. If you paid, check your email for the calendar.'
+  return 'We couldn’t close checkout. Your draft is safe. Please try again later.'
+}
 async function edit(i){
-  if(data.order){
+  if(data.order && !data.needsCancel){
     try{
       await cancelOrder(data.order)
       delete data.order
       await persist()
-    }catch{return alert('Could not cancel checkout. Please check your payment.')}
+    }catch(error){
+      if(error.code==='payment_complete')return checkPayment()
+      // Keep local editing available. Close the old checkout before paying for changes.
+      data.needsCancel=true
+      await persist()
+    }
   }
   const last=i===data.times.length-1
   const door=document.querySelector(`[data-day="${i}"]`)
@@ -184,7 +230,7 @@ async function edit(i){
   }
   $('#try').onclick=()=>{
     if(!complete(item)){
-      if(!panel.querySelector('form').reportValidity())return
+      if(!panel.querySelector('form').checkValidity())return
       if(item.kind==='audio')$('.mic')?.focus()
       else text.focus()
       return
@@ -276,12 +322,16 @@ async function edit(i){
         data.revision=saved.revision
         statusText()
       }catch(error){
-        alert(error.status===409?'Calendar changed. Reload before editing.':'Save failed. Please try again.')
+        submit.textContent=error.status===409?'Reload to edit':'Retry save'
+        if(error.status===409)form.onsubmit=event=>{
+          event.preventDefault()
+          location.reload()
+        }
         return
       }finally{
         for(const control of controls)control.disabled=false
         panel.oncancel=null
-        submit.textContent='Done'
+        if(submit.textContent==='Saving…')submit.textContent='Done'
       }
     }
     panel.close()
@@ -310,8 +360,8 @@ function checkout(){
     <dl class="checkout-total"><dt>One-time payment</dt><dd>${priceFor(days)}</dd></dl>
     <form>
       <label>Calendar name<input required maxlength="60" autocomplete="off"></label>
-      <small role="status"></small>
       <button class="btn">Continue to Stripe</button>
+      <small role="status"></small>
     </form>
     <div class="checkout-provider">
       <span>Payments processed by</span>
@@ -331,16 +381,25 @@ function checkout(){
     submit.textContent='Preparing checkout…'
     status.textContent=''
     try{
-      if(data.order && name.value.trim()!==data.name){
+      if(data.order && (data.needsCancel || name.value.trim()!==data.name)){
         await cancelOrder(data.order)
         delete data.order
+        delete data.needsCancel
       }
       data.name=name.value.trim()
       $('#tools h3').textContent=data.name
       data.order??=newOrder()
-      await persist()
+      if(!await persist()){
+        status.textContent='Could not save your draft. Check browser storage.'
+        return
+      }
       await startCheckout(data,n=>status.textContent='Files uploaded: '+n)
     }catch(error){
+      if(error.code==='payment_complete')return checkPayment()
+      if(error.code==='checkout_busy'){
+        status.textContent='Checkout is still starting. Your draft is saved. Try again shortly.'
+        return
+      }
       if(error.route)console.warn('Checkout request failed',error.route,error.status??'Missing payment URL')
       status.textContent=error.route==='calendar-checkout/pay' && (error.status>=500 || !error.status)
         ? 'Could not open Stripe Checkout. Your draft is saved. Try again.'
@@ -350,8 +409,7 @@ function checkout(){
         error.status===410?'These calendar dates have expired. Start a new calendar.':
         error.status===409 && error.route==='calendar-checkout/prepare'
         ? 'This name or order is unavailable. If you haven’t paid, try a different calendar name.':
-        error.status===409 && error.route==='calendar-checkout/cancel'
-        ? 'Could not cancel the previous checkout. Check your payment and try again in two minutes.':
+        error.route==='calendar-checkout/cancel' ? checkoutNotice(error):
         error.status===409?'This checkout is no longer available or already in progress. Check your payment before trying again.':
         error.status===429?'Too many attempts. Please try later.':
         error.status===400?'Check the dates and files in your calendar.':
@@ -381,6 +439,7 @@ async function paymentReturn(payment){
     if(payment==='cancelled'){
       await cancelOrder(draft.order)
       delete draft.order
+      delete draft.needsCancel
       await save('draft',draft)
       history.replaceState(null,'','create.html')
       return openEditor(draft)

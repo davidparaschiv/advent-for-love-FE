@@ -34,7 +34,10 @@ async function request(route,payload){
     signal:AbortSignal.timeout(15000),
   })
   if(route==='calendar-view' && [404,410,423].includes(response.status))return null
-  if(!response.ok)throw Object.assign(Error('Calendar request failed'),{route,status:response.status})
+  if(!response.ok){
+    const details=response.status===409?await response.json().catch(()=>null):null
+    throw Object.assign(Error('Calendar request failed'),{route,status:response.status,code:details?.code})
+  }
   return response.json()
 }
 
@@ -84,7 +87,7 @@ export async function cancelOrder(order){
   catch(error){if(error.status!==404)throw error}
 }
 
-export async function startCheckout(data,progress){
+export async function startCheckout(data,progress,retry=true){
   const files=[]
   const items=[]
   for(const [index,item] of data.items.entries()){
@@ -116,7 +119,14 @@ export async function startCheckout(data,progress){
   const workers=await Promise.allSettled([upload(),upload(),upload()])
   const failure=workers.find(result=>result.status==='rejected')
   if(failure)throw failure.reason
-  const checkout=await request('calendar-checkout/pay',{order})
+  let checkout
+  try{
+    checkout=await request('calendar-checkout/pay',{order})
+  }catch(error){
+    // Expiration cleanup can remove an unpaid reservation between prepare and pay.
+    if(retry && error.status===404)return startCheckout(data,progress,false)
+    throw error
+  }
   if(typeof checkout?.url!=='string'||!checkout.url.trim()){
     throw Object.assign(Error('Missing payment URL'),{route:'calendar-checkout/pay'})
   }

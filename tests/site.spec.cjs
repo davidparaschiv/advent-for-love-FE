@@ -7,6 +7,10 @@ const pageErrors = new WeakMap()
 test.beforeEach(({page}) => {
   const errors = []
   pageErrors.set(page, errors)
+  page.on('dialog', async dialog => {
+    errors.push('Unexpected browser dialog: ' + dialog.type())
+    await dialog.dismiss()
+  })
   page.on('pageerror', error => errors.push(error.message))
 })
 
@@ -88,14 +92,13 @@ test('each occasion creates the right number of days and shows Checkout Now', as
   }
   for (const [theme,days] of Object.entries(calendars)) {
     await test.step(theme, async () => {
-      if (theme !== 'birthday') page.once('dialog', dialog => dialog.accept())
       await page.goto('/create.html?theme=' + theme)
       if(theme === 'just-because') {
         const year = Math.ceil((new Date().getFullYear() + 1) / 4) * 4
         await page.locator('#date').fill(`${year}-02`)
       }
       await page.getByLabel('Calendar name').fill('Playwright gift')
-      await page.getByRole('button', {name: 'Start creating'}).click()
+      await page.getByRole('button', {name: theme === 'birthday' ? 'Start creating' : 'Replace draft and start'}).click()
       await expect(page.locator('.door')).toHaveCount(days)
       await expect(page.locator('.finale')).toHaveAttribute('data-day', String(days - 1))
       await expect(page.getByRole('button', {name: 'Checkout Now', exact:true})).toBeVisible()
@@ -211,7 +214,7 @@ test('checkout handles empty 409 responses without losing the order', async ({pa
   await expect(status).toContainText('Check your payment before trying again')
   await page.locator('.checkout input').fill('Another calendar')
   await submit.click()
-  await expect(status).toContainText('Could not cancel the previous checkout')
+  await expect(status).toContainText('Your draft is safe')
   await expect(submit).toBeEnabled()
   expect(calls).toEqual(['prepare','prepare','pay','cancel'])
   expect(new Set(orders).size).toBe(1)
@@ -253,4 +256,124 @@ test('checkout uses the backend flow from any host', async ({page}) => {
   await expect(page).toHaveURL(/pricing\.html\?checkout-fixture$/)
   expect(calls).toEqual(['prepare','pay','prepare','pay'])
   expect(new Set(orders).size).toBe(1)
+})
+
+test('replacing a draft after failed checkout stays in the page', async ({page}) => {
+  let attempts = 0
+  await page.route('**/functions/v1/calendar-checkout/**', async route => {
+    const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers})
+    const action = new URL(route.request().url()).pathname.split('/').pop()
+    if (action === 'prepare') return route.fulfill({headers,json:{uploads:[]}})
+    if (action === 'pay') return route.fulfill({headers,status:503,json:{}})
+    expect(action).toBe('cancel')
+    return route.fulfill({headers,status:++attempts === 1 ? 409 : 200,json:{}})
+  })
+  await openBirthdayCheckout(page)
+  await page.getByRole('button',{name:'Continue to Stripe'}).click()
+  await expect(page.locator('.checkout [role=status]')).toContainText('Your draft is saved')
+  await page.goto('/create.html?theme=anniversary')
+  await page.getByLabel('Calendar name').fill('Next gift')
+  const replace = page.getByRole('button',{name:'Replace draft and start'})
+  await replace.click()
+  await expect(page.locator('#startStatus')).toContainText('Your draft is safe')
+  await expect(page.getByRole('button',{name:'Continue draft'})).toBeEnabled()
+  await replace.click()
+  await expect(page.locator('#tools h3')).toHaveText('Next gift')
+})
+
+test('invalid fields focus without native dialogs', async ({page}) => {
+  await page.goto('/create.html?theme=birthday')
+  await page.getByRole('button',{name:'Start creating'}).click()
+  await expect(page.locator('#name')).toBeFocused()
+  await page.getByRole('button',{name:'Open an existing calendar'}).click()
+  await page.getByRole('button',{name:'Open calendar',exact:true}).click()
+  await expect(page.locator('#user')).toBeFocused()
+})
+
+test('an uncertain checkout keeps the draft editable and closes before paying for changes', async ({page}) => {
+  const calls=[]
+  const orders=[]
+  let cancels=0
+  await page.route('**/functions/v1/calendar-checkout/**',async route=>{
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers})
+    const action=new URL(route.request().url()).pathname.split('/').pop()
+    calls.push(action)
+    const input=route.request().postDataJSON()
+    orders.push(input.order)
+    if(action==='prepare')return route.fulfill({headers,json:{uploads:[]}})
+    if(action==='cancel')return ++cancels===1
+      ? route.fulfill({headers,status:409,json:{code:'checkout_busy'}})
+      : route.fulfill({headers,json:{}})
+    if(!cancels)return route.fulfill({headers,status:503,json:{}})
+    return route.fulfill({headers,json:{url:new URL('/pricing.html?retry',page.url()).href}})
+  })
+  await openBirthdayCheckout(page)
+  const submit=page.getByRole('button',{name:'Continue to Stripe'})
+  await submit.click()
+  await expect(page.locator('.checkout [role=status]')).toContainText('Your draft is saved')
+  await page.locator('#panel .close').click()
+  await page.locator('[data-day="0"]').click()
+  await page.locator('textarea').fill('Edited after timeout')
+  await page.getByRole('button',{name:'Done'}).click()
+  await page.getByRole('button',{name:'Checkout Now'}).click()
+  await submit.click()
+  await expect(page).toHaveURL(/pricing\.html\?retry$/)
+  expect(calls).toEqual(['prepare','pay','cancel','cancel','prepare','pay'])
+  expect(orders[3]).toBe(orders[0])
+  expect(orders[4]).not.toBe(orders[0])
+})
+
+test('completed checkout checks status instead of requesting another payment',async ({page})=>{
+  const calls=[]
+  await page.route('**/functions/v1/calendar-checkout/**',async route=>{
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers})
+    const action=new URL(route.request().url()).pathname.split('/').pop()
+    calls.push(action)
+    if(action==='status')return route.fulfill({headers,status:410,json:{}})
+    return route.fulfill({headers,status:409,json:{code:'payment_complete'}})
+  })
+  await openBirthdayCheckout(page)
+  await page.getByRole('button',{name:'Continue to Stripe'}).click()
+  await expect(page.getByRole('button',{name:'Check again'})).toBeVisible()
+  expect(calls).toEqual(['prepare','status'])
+})
+
+test('checkout prepares once more if expiration cleanup removes the order',async ({page})=>{
+  const calls=[]
+  await page.route('**/functions/v1/calendar-checkout/**',async route=>{
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers})
+    const action=new URL(route.request().url()).pathname.split('/').pop()
+    calls.push(action)
+    if(action==='prepare')return route.fulfill({headers,json:{uploads:[]}})
+    if(calls.length===2)return route.fulfill({headers,status:404,json:{}})
+    return route.fulfill({headers,json:{url:new URL('/pricing.html?renewed',page.url()).href}})
+  })
+  await openBirthdayCheckout(page)
+  await page.getByRole('button',{name:'Continue to Stripe'}).click()
+  await expect(page).toHaveURL(/pricing\.html\?renewed$/)
+  expect(calls).toEqual(['prepare','pay','prepare','pay'])
+})
+
+test('a busy checkout does not prevent starting a different gift',async ({page})=>{
+  await page.goto('/create.html')
+  await page.evaluate(async ()=>{
+    const {save}=await import('./js/storage.js')
+    await save('draft',{name:'Old gift',order:'a'.repeat(64)})
+  })
+  let cancelled=false
+  await page.route('**/functions/v1/calendar-checkout/cancel',async route=>{
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers})
+    cancelled=true
+    return route.fulfill({headers,status:409,json:{code:'checkout_busy'}})
+  })
+  await page.goto('/create.html?theme=anniversary')
+  await page.getByLabel('Calendar name').fill('Different gift')
+  await page.getByRole('button',{name:'Replace draft and start'}).click()
+  await expect(page.locator('#tools h3')).toHaveText('Different gift')
+  expect(cancelled).toBe(true)
 })
