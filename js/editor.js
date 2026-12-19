@@ -421,15 +421,33 @@ function checkout(){
     }
   }
 }
-function share(){
+function share(paymentSuccess=false){
   const url=giftLink(data)
-  popup('<h2>Your calendar</h2><input readonly aria-label="Calendar link"><div class="actions"><button class="link">Copy link</button><a class="btn">View calendar</a></div>')
-  $('#inside input').value=url
+  if(paymentSuccess){
+    popup(`<section class="payment-success" tabindex="-1" autofocus aria-labelledby="paid-title">
+      <img src="assets/brand/payment-success.svg" width="145" height="102" alt="">
+      <h2 id="paid-title">Payment successful</h2>
+      <p>An email has been sent to you with your calendar.</p>
+      <a class="btn">View calendar</a>
+      <button><svg aria-hidden="true" width="17" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="5" width="10" height="11" rx="2"/><path d="M5 5V3Q5 1 7 1H13Q15 1 15 3V11Q15 13 12 13"/>
+      </svg>Copy link</button>
+    </section>`)
+  }else popup('<h2>Your calendar</h2><input readonly aria-label="Calendar link"><div class="actions"><button class="link">Copy link</button><a class="btn">View calendar</a></div>')
+  const input=$('#inside input')
+  if(input)input.value=url
   $('#inside a').href=url
-  $('#inside button').onclick=async e=>{
-    $('#inside input').select()
-    await navigator.clipboard.writeText(url)
-    e.target.textContent='Copied'
+  const copy=$('#inside button')
+  copy.onclick=async()=>{
+    input?.select()
+    try{
+      await navigator.clipboard.writeText(url)
+      copy.textContent='Copied'
+    }catch{
+      if(!copy.isConnected)return
+      if(!input)share()
+      $('#inside input').select()
+    }
   }
 }
 async function paymentReturn(payment){
@@ -454,7 +472,7 @@ async function paymentReturn(payment){
         await save('draft',null)
         history.replaceState(null,'','create.html')
         openEditor(gift)
-        return share()
+        return share(true)
       }
       await new Promise(resolve=>setTimeout(resolve,2000))
     }

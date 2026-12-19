@@ -71,3 +71,20 @@ body:has(.previewing) :is(header,footer){display:none}
 #panel .checkout .btn{width:100%;margin-top:4px}
 .checkout-provider{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:16px}
 .checkout-provider img{display:block;width:47px;height:auto}
+
+#panel:has(.payment-success){
+  width:min(94%,398px);padding:31px clamp(16px,6vw,26px) 28px;border-radius:22px;
+  background:linear-gradient(#fffbf3,white 43%);box-shadow:0 12px 45px #20000b55;
+  font:18px Georgia,serif
+}
+#panel:has(.payment-success)::backdrop{background:#2c021682;backdrop-filter:blur(7px)}
+#panel:has(.payment-success) .close{top:4px;right:4px;width:42px;height:42px;background:transparent;color:#836b58;font:26px Arial}
+.payment-success:focus{outline:none}
+#panel .payment-success h2{
+  font:bold clamp(25px,7.8vw,30px) Georgia,serif;letter-spacing:-1px;margin:12px auto;color:#975906;
+  background:linear-gradient(#744000 10%,#c68b22 48%,#935300 65%,#b07b19);
+  background-clip:text;-webkit-text-fill-color:transparent
+}
+.payment-success p{margin:0 auto 24px;line-height:1.45;color:#433932;text-wrap:balance}
+#panel .payment-success .btn{border-radius:30px;font:bold 17px Georgia,serif;width:100%;padding:14px;background:var(--red);box-shadow:none}
+.payment-success button{color:#ae041e;font-weight:bold;font-size:16px;margin:18px auto 0;display:flex;align-items:center;justify-content:center;gap:8px}

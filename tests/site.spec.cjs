@@ -338,6 +338,7 @@ test('completed checkout checks status instead of requesting another payment',as
   await openBirthdayCheckout(page)
   await page.getByRole('button',{name:'Continue to Stripe'}).click()
   await expect(page.getByRole('button',{name:'Check again'})).toBeVisible()
+  await expect(page.getByText('Payment successful')).toHaveCount(0)
   expect(calls).toEqual(['prepare','status'])
 })
 
@@ -376,4 +377,48 @@ test('a busy checkout does not prevent starting a different gift',async ({page})
   await page.getByRole('button',{name:'Replace draft and start'}).click()
   await expect(page.locator('#tools h3')).toHaveText('Different gift')
   expect(cancelled).toBe(true)
+})
+
+test('paid return shows the email confirmation once and shares the recipient link',async ({page},info)=>{
+  await page.goto('/create.html')
+  await page.evaluate(async ()=>{
+    const {save}=await import('./js/storage.js')
+    await save('draft',{name:'My calendar',order:'a'.repeat(64)})
+  })
+  const gift={
+    key:'valentines',nameHash:'0'.repeat(64),id:'1'.repeat(64),
+    times:Array.from({length:14},(_,i)=>Date.UTC(2030,1,i+1)),
+    items:Array.from({length:14},()=>({kind:'letter',text:'Surprise'}))
+  }
+  await page.route('**/functions/v1/**',async route=>{
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers})
+    const path=new URL(route.request().url()).pathname
+    if(path.endsWith('/calendar-checkout/status'))return route.fulfill({headers,json:{paid:true,session:'test'}})
+    if(path.endsWith('/calendar-edit/read'))return route.fulfill({headers,json:gift})
+    return route.abort()
+  })
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>{window.copied=url}}})
+  })
+  await page.goto('/create.html?payment=success')
+  const panel=page.getByRole('dialog')
+  await expect(panel.getByRole('heading')).toHaveText('Payment successful')
+  await expect(panel.getByText('An email has been sent to you with your calendar.',{exact:true})).toBeVisible()
+  await expect.poll(()=>panel.locator('img').evaluate(img=>img.naturalWidth)).toBe(145)
+  const link=new URL('./#/view/'+[gift.nameHash,gift.id].map(hex=>Buffer.from(hex,'hex').toString('base64url')).join('/'),page.url()).href
+  await expect(panel.getByRole('link',{name:'View calendar'})).toHaveAttribute('href',link)
+  await panel.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
+  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  await info.attach('Payment successful',{body:await page.screenshot(),contentType:'image/png'})
+  await panel.getByRole('button',{name:'Copy link'}).click()
+  await expect(panel.getByText('Copied')).toBeVisible()
+  expect(await page.evaluate(()=>window.copied)).toBe(link)
+  await panel.getByRole('button',{name:'Close'}).click()
+  await page.locator('#pay').click()
+  await expect(panel.getByRole('heading')).toHaveText('Your calendar')
+  await expect(panel.getByLabel('Calendar link')).toHaveValue(link)
+  await page.reload()
+  await expect(page.locator('#pay')).toBeVisible()
+  await expect(panel).toBeHidden()
 })

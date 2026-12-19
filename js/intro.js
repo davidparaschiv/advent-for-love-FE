@@ -9,6 +9,7 @@
   let width, height, size, scale
   function resize() {
     const bounds = canvas.getBoundingClientRect()
+    if (bounds.width === width && bounds.height === height) return
     width = bounds.width
     height = bounds.height
     size = Math.min(width * .32, height * .24, 186)
@@ -18,11 +19,8 @@
     ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, canvas.width / 2, canvas.height / 2)
   }
   resize()
-  const sizeObserver = new ResizeObserver(resize)
-  sizeObserver.observe(canvas)
   function stop() {
     canvas.remove()
-    sizeObserver.disconnect()
     window.removeEventListener('keydown', stop)
   }
   window.addEventListener('keydown', stop)
@@ -57,11 +55,14 @@
   let start, release
   function frame(time) {
     if (!canvas.isConnected) return
+    // Changing the canvas dimensions clears it. Repaint in the same frame.
+    resize()
     start ??= time
     const t = (time-start)/1000
     if (t>1.45 && (document.readyState==='complete' || t>3.9)) release ??= time
     const burst = release ? clamp((time-release)/910) : 0
     if (burst===1) return stop()
+    if (burst && !canvas.classList.contains("revealing")) canvas.classList.add("revealing")
     canvas.style.opacity = 1 - clamp((burst - .72) / .28)
     const pulse = 1+.115*Math.pow(Math.max(0,Math.cos((t-1.04)*16)),4)*clamp(t*2-1)
     const radius = Math.hypot(width,height)

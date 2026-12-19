@@ -125,27 +125,48 @@ for (const viewport of sizes) {
   })
 }
 
-test('animated intro covers the viewport to the bottom after resize', async ({page},info) => {
+test('Home intro covers every viewport edge throughout resize and rotation', async ({page},info) => {
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.setViewportSize({width:390,height:640})
   await page.goto('/', {waitUntil:'domcontentloaded'})
   const canvas = page.locator('#intro.playing')
   await expect(canvas).toBeVisible()
-  async function checkCoverage() {
-    await expect.poll(() => canvas.evaluate(el => {
-      const rect = el.getBoundingClientRect()
-      const pixels = el.getContext('2d')
-      return {
-        covered: rect.bottom >= (window.visualViewport?.height ?? innerHeight) - 1,
-        painted: [0, el.width - 1].every(x => pixels.getImageData(x, el.height - 1, 1, 1).data[3] === 255),
+  await canvas.evaluate(el=>{
+    window.introGaps=[]
+    function inspect(){
+      if(!el.isConnected)return
+      const {top,left,right,bottom}=el.getBoundingClientRect()
+      const width=Math.max(innerWidth,visualViewport.width)
+      const height=Math.max(innerHeight,visualViewport.height)
+      if(top>0 || left>0 || right<width || bottom<height){
+        window.introGaps.push({top,left,right,bottom,width,height})
       }
-    })).toEqual({covered:true,painted:true})
+      requestAnimationFrame(inspect)
+    }
+    inspect()
+  })
+  for(const viewport of [{width:390,height:640},{width:390,height:844},{width:844,height:390}]){
+    await page.setViewportSize(viewport)
+    const result=await canvas.evaluate(async el=>{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+      const rect=el.getBoundingClientRect()
+      const ctx=el.getContext('2d')
+      const points=[]
+      for(let i=0;i<=4;i++){
+        const x=Math.round((innerWidth-1)*i/4),y=Math.round((innerHeight-1)*i/4)
+        points.push([x,0],[x,innerHeight-1],[0,y],[innerWidth-1,y])
+      }
+      return points.filter(([x,y])=>{
+        const px=Math.floor((x-rect.left)*el.width/rect.width)
+        const py=Math.floor((y-rect.top)*el.height/rect.height)
+        return document.elementFromPoint(x,y)!==el || ctx.getImageData(px,py,1,1).data[3]!==255
+      })
+    })
+    expect(result,'Uncovered Home intro edges').toEqual([])
   }
-  await checkCoverage()
-  await page.setViewportSize({width:390,height:800})
-  await checkCoverage()
-  await screenshot(page,info,'Intro after viewport resize')
+  await screenshot(page,info,'Home intro after rotation')
   await expect(canvas).toBeHidden({timeout:6500})
+  expect(await page.evaluate(()=>window.introGaps)).toEqual([])
   await expect(page.getByRole('link',{name:'Choose a calendar'})).toBeVisible()
 })
 
