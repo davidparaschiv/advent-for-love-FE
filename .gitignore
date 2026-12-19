@@ -12,3 +12,6 @@ coverage/
 /.codex/calendar-originals/
 
 /assets/local-test/
+
+/playwright-report*/
+/test-results/

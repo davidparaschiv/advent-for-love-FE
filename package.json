@@ -1,0 +1,11 @@
+{
+  "name": "advent-for-love-frontend",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

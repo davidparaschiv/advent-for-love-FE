@@ -1,0 +1,15 @@
+# Advent for Love
+
+> Personalized digital gift calendars with photos, love letters, voice notes, scratch cards and vouchers that open one day at a time.
+
+## Public pages
+
+- [Home](https://advent-for-love.com/): Overview of personalized gift calendars.
+- [Gift calendar occasions](https://advent-for-love.com/services.html): Birthday, Anniversary, Valentine’s Day, International Women’s Day, Christmas, and Just Because.
+- [Pricing](https://advent-for-love.com/pricing.html): One-time prices in EUR by calendar length. Seven days: €2.50. Eight through 24 days: €3.50. A full chosen month: €5.00.
+- [Terms & Conditions](https://advent-for-love.com/terms.html): Terms, company information and support.
+
+## Support
+
+- Company: DA AGENTIA SRL
+- Email: support@dasite.agency

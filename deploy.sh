@@ -29,7 +29,8 @@ tmp=$(mktemp -d)
 trap 'rm -f "$tmp/index" "$tmp/index.lock"; rmdir "$tmp"' EXIT
 export GIT_INDEX_FILE="$tmp/index"
 git read-tree "$source_commit"
-git update-index --force-remove -- AGENTS.md deploy.sh .gitignore
+git update-index --force-remove -- AGENTS.md deploy.sh .gitignore package.json package-lock.json playwright.config.cjs
+git ls-files -z -- tests | git update-index --force-remove -z --stdin
 tree=$(git write-tree)
 release=$(git commit-tree "$tree" -m "Publish main $source_commit")
 ref=refs/heads/gh-pages

@@ -1,0 +1,170 @@
+const {test, expect} = require('@playwright/test')
+
+const origin = 'https://advent-for-love.com'
+const publicPages = ['/', '/services.html', '/pricing.html', '/terms.html']
+const pageErrors = new WeakMap()
+
+test.beforeEach(({page}) => {
+  const errors = []
+  pageErrors.set(page, errors)
+  page.on('pageerror', error => errors.push(error.message))
+})
+
+test.afterEach(({page}) => {
+  expect(pageErrors.get(page), 'Uncaught JavaScript errors').toEqual([])
+})
+
+test('public pages expose metadata in the initial HTML', async ({request}) => {
+  for (const path of publicPages) {
+    await test.step(path, async () => {
+      const response = await request.get(path)
+      expect(response.ok()).toBe(true)
+      const html = await response.text()
+      expect(html).toContain(`rel="canonical" href="${origin + path}"`)
+      expect(html).toContain('name="description"')
+      expect(html).toContain('property="og:image"')
+      const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]
+      const graph = JSON.parse(json)['@graph']
+      expect(graph.find(item => item['@type'] === 'WebPage').url).toBe(origin + path)
+      expect(graph.find(item => item['@type'] === 'Organization').legalName).toBe('DA AGENTIA SRL')
+    })
+  }
+})
+
+test('crawler files list public pages and private screens signal noindex', async ({request}) => {
+  for (const file of ['robots.txt', 'sitemap.xml', 'llms.txt']) {
+    const response = await request.get('/' + file)
+    expect(response.ok()).toBe(true)
+    const body = await response.text()
+    if (file === 'robots.txt') {
+      expect(body).toContain('User-agent: OAI-SearchBot')
+      expect(body).toContain('Sitemap: ' + origin + '/sitemap.xml')
+    }
+    if (file === 'sitemap.xml') {
+      for (const path of publicPages) expect(body).toContain(`<loc>${origin + path}</loc>`)
+      expect(body).not.toMatch(/create\.html|calendar\.html/)
+    }
+    if (file === 'llms.txt') expect(body).toContain(origin + '/pricing.html')
+  }
+  for (const path of ['/create.html', '/calendar.html']) {
+    const response = await request.get(path)
+    expect(await response.text()).toContain('name="robots" content="noindex, follow"')
+  }
+})
+
+test('navigation reaches Terms and the support email', async ({page}) => {
+  await page.goto('/')
+  await page.getByRole('button', {name: 'Open menu'}).click()
+  await page.getByRole('link', {name: 'Terms & Conditions'}).click()
+  await expect(page.getByRole('heading', {name: 'Terms & Conditions'})).toBeVisible()
+  await expect(page.getByText('DA AGENTIA SRL')).toBeVisible()
+  await expect(page.getByRole('link', {name: 'support@dasite.agency'}))
+    .toHaveAttribute('href', 'mailto:support@dasite.agency')
+})
+
+test('catalog, prices and artwork render at the configured viewport', async ({page}) => {
+  await page.goto('/')
+  await expect(page.locator('#catalog a')).toHaveCount(6)
+  await expect(page.locator('.hero-gift')).toHaveJSProperty('complete', true)
+  expect(await page.locator('.hero-gift').evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
+  for (const path of ['/services.html', '/pricing.html']) {
+    await page.goto(path)
+    await expect(page.locator('h1')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width)
+  }
+  await expect(page.locator('#prices strong')).toHaveText(['€2.50','€2.50','€3.50','€3.50','€3.50','€5.00'])
+})
+
+async function startDraft(page, theme) {
+  await page.goto('/create.html?theme=' + theme)
+  await page.getByLabel('Calendar name').fill('Playwright gift')
+  await page.getByRole('button', {name: 'Start creating'}).click()
+}
+
+test('each occasion creates the right number of days and shows its checkout price', async ({page}) => {
+  const calendars = {
+    birthday: [7,'€2.50'], anniversary: [7,'€2.50'], valentines: [14,'€3.50'],
+    'womens-day': [8,'€3.50'], christmas: [24,'€3.50'], 'just-because': [29,'€5.00'],
+  }
+  for (const [theme,[days,price]] of Object.entries(calendars)) {
+    await test.step(theme, async () => {
+      if (theme !== 'birthday') page.once('dialog', dialog => dialog.accept())
+      await page.goto('/create.html?theme=' + theme)
+      if(theme === 'just-because') {
+        const year = Math.ceil((new Date().getFullYear() + 1) / 4) * 4
+        await page.locator('#date').fill(`${year}-02`)
+      }
+      await page.getByLabel('Calendar name').fill('Playwright gift')
+      await page.getByRole('button', {name: 'Start creating'}).click()
+      await expect(page.locator('.door')).toHaveCount(days)
+      await expect(page.locator('.finale')).toHaveAttribute('data-day', String(days - 1))
+      await expect(page.getByRole('button', {name: 'Checkout · ' + price})).toBeVisible()
+    })
+  }
+})
+
+test('draft survives reload and the recipient preview opens and closes', async ({page}) => {
+  await startDraft(page, 'birthday')
+  await page.locator('[data-day="0"]').click()
+  await page.locator('textarea').fill('See you under the stars.')
+  await expect(page.locator('.proof .message')).toHaveText('See you under the stars.')
+  await page.getByRole('button', {name:'Preview', exact:true}).click()
+  await expect(page.locator('.studio form')).toBeVisible()
+  await page.getByRole('button', {name:'Done'}).click()
+  await expect(page.locator('[data-day="0"]')).toHaveClass(/done/)
+  await expect(page.locator('#status')).toContainText('1 of 7')
+  await page.reload()
+  await page.getByRole('button', {name:'Continue draft'}).click()
+  await page.getByRole('button', {name:'Preview calendar'}).click()
+  await page.locator('[data-day="0"]').click()
+  await expect(page.locator('#panel .message')).toHaveText('See you under the stars.')
+  await page.locator('#panel').click({position:{x:4,y:4}})
+  await expect(page.locator('#panel')).toBeHidden()
+  await page.getByRole('button', {name:'Back to editor'}).click()
+  await page.getByRole('button', {name:'Checkout · €2.50'}).click()
+  await expect(page.getByText('Fill every day before checkout.')).toBeVisible()
+})
+
+test('editor attaches an image and reveals a scratch strip using the keyboard', async ({page}) => {
+  await startDraft(page, 'birthday')
+  await page.locator('[data-day="0"]').click()
+  await page.getByRole('combobox', {name:'Surprise'}).selectOption('photo')
+  await page.getByLabel('Photograph').setInputFiles('assets/brand/logo-ribbon.webp')
+  await expect(page.locator('.proof .photo')).toHaveJSProperty('complete', true)
+  await page.getByRole('button', {name:'Done'}).click()
+  await page.locator('[data-day="1"]').click()
+  await page.getByRole('combobox', {name:'Surprise'}).selectOption('scratch')
+  await page.locator('textarea').fill('Breakfast together.')
+  const foil = page.locator('.proof canvas')
+  await foil.press('Space')
+  const alpha = await foil.evaluate(canvas => {
+    const ctx = canvas.getContext('2d')
+    return [ctx.getImageData(canvas.width / 2, 4, 1, 1).data[3], ctx.getImageData(canvas.width / 2, canvas.height - 4, 1, 1).data[3]]
+  })
+  expect(alpha).toEqual([0,255])
+})
+
+test('recipient sees the available date, future lock and expired state with API fixtures', async ({page}) => {
+  const today = Date.UTC(2026,11,19)
+  const day = 86400000
+  const times = Array.from({length:7}, (_, index) => today + (index - 3) * day)
+  let expired = false
+  await page.route('**/functions/v1/calendar-view', async route => {
+    const headers = {'access-control-allow-origin':'*','access-control-allow-headers':'apikey, content-type'}
+    if (route.request().method() === 'OPTIONS') return route.fulfill({status:204,headers})
+    const input = route.request().postDataJSON()
+    if (expired) return route.fulfill({status:410,headers})
+    await route.fulfill({headers,json: input.index === undefined ? {
+      key:'birthday', times, today:new Date(today).toISOString(),
+      now:new Date(today).toISOString(), nextDayAt:new Date(today+day).toISOString(),
+    } : {kind:'letter',text:'Surprise from a test fixture.'}})
+  })
+  await page.goto('/calendar.html#'+'A'.repeat(43)+'/'+'Q'.repeat(43))
+  await expect(page.locator('.door')).toHaveCount(7)
+  await expect(page.locator('[data-day="4"]')).toBeDisabled()
+  await page.locator('[data-day="3"]').click()
+  await expect(page.locator('#panel .message')).toHaveText('Surprise from a test fixture.')
+  expired = true
+  await page.reload()
+  await expect(page.getByRole('status')).toHaveText('This calendar is not available anymore.')
+})
