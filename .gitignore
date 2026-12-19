@@ -1,0 +1,14 @@
+.DS_Store
+Thumbs.db
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.vscode/
+.idea/
+coverage/
+.cache/
+/.codex/calendar-originals/
+
+/assets/local-test/

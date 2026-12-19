@@ -1,0 +1,54 @@
+/* Calendar overview */
+.editing .summary{
+  max-width:440px;padding:20px 16px;border:1px solid #e6c989;
+  background:linear-gradient(140deg,#fff,#fff9ee);color:#78501a;
+  border-radius:20px;box-shadow:0 12px 40px #24010c40;text-shadow:none
+}
+.editing .summary img{display:none}
+.editing .summary h1{font-size:clamp(28px,3vw,40px);color:var(--accent)}
+.editing .summary p{font-size:16px}
+.editing #tools h3{margin-top:12px}
+.editing #tools small{color:#7b5621;font:14px Cambria,Georgia,serif}
+.editing #tools .actions{display:grid;grid-template-columns:1fr 1fr;gap:14px 8px}
+.editing #tools progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--accent)}
+.editing #tools button,.back{padding:10px 6px;font:600 14px/1.25 system-ui;text-decoration:none;border:1px solid var(--accent);border-radius:12px;color:var(--accent)}
+.editing #tools #pay{background:var(--accent);color:white}
+.back{background:white;box-shadow:0 3px 20px #2c000c30;position:fixed;top:15px;left:16px;z-index:6;padding:12px 20px;border:0;color:var(--red)}
+body:has(.previewing) :is(header,footer){display:none}
+#workspace.stage.previewing{min-height:100svh;grid-template-columns:1fr;padding:76px 0 24px;gap:16px}
+@media(min-width:800px){
+ .editing .summary{padding:32px 22px}
+ .editing .summary img{display:block;width:86px;border-radius:12px;box-shadow:0 5px 16px #2f100926;margin:0 auto 20px}
+}
+/* One render of the real surprise, with inline replay. */
+#panel:has(.studio) #inside{padding:66px 12px 24px;grid-template-columns:minmax(0,1fr)}
+.studio{display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,1080px);background:white;overflow:hidden;border-radius:24px;box-shadow:0 18px 65px #23021177}
+.controls{padding:24px 20px;align-self:center;min-width:0}
+.occasion{display:flex;align-items:center;text-align:left;gap:14px}
+.occasion img{width:55px;aspect-ratio:1;border-radius:12px}
+.occasion small{font:600 14px system-ui}
+#panel .studio h2{padding:0}
+#panel .occasion h2{font-size:clamp(24px,4vw,34px);margin-top:4px}
+.studio form{gap:14px}
+.studio textarea{min-height:95px}
+.studio-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#panel #try{background:white;border:1px solid var(--red);color:var(--red);box-shadow:none}
+.studio form:has([type=submit]:disabled) #try{display:none}
+.studio form [type=submit]:disabled{grid-column:1/-1}
+.proof{display:grid;grid-template-columns:minmax(0,1fr);align-content:safe center;justify-items:center;min-width:0;max-height:76svh;overflow:auto;padding:45px 14px;background:radial-gradient(ellipse at top,#a70a29,#4d0011);text-align:center}
+.proof .placeholder{width:58%;border:6px solid white;box-shadow:0 4px 16px #2002;margin-top:18px;transform:rotate(-3deg)}
+.studio:not(.replaying) :is(.grand,.crown,.surprise,.voucher-bow,.envelope-flap){animation:none}
+.studio .message{animation:none}
+.studio .message:empty{display:block}
+.studio .message:empty:after{content:"Your message";opacity:.55}
+.studio :is(.audio-card,.photo-card) .message:empty{display:none}
+.studio .scratch{min-height:145px}
+@media(min-width:850px){
+ .studio{grid-template-columns:42% 58%}
+ .controls{padding:32px}
+ .studio .proof{min-height:520px;max-height:85svh;padding-inline:30px}
+}
+.studio .proof{position:relative;isolation:isolate}
+.proof .unwrapping{position:absolute}
+.proof .present{width:min(44%,190px)}
+.studio:not(.replaying) .voucher-card:after{animation:none}
