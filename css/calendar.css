@@ -96,3 +96,10 @@ header+main #workspace.stage{min-height:75svh}
 .voice-meter i:nth-child(4n){height:10px}
 @keyframes pulseMic{70%{box-shadow:0 0 0 12px #fff0}}
 #panel:has(.voice){--accent:var(--red)}
+
+/* Recipient loading and retry states */
+.view-status{min-height:100svh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}
+.view-status p{margin:0;color:var(--gold)}
+.view-spinner{display:block;width:28px;height:28px;margin:0 auto 12px;border:2px solid #f3dedc;border-top-color:var(--red);border-radius:50%;animation:view-spin .8s linear infinite}
+@keyframes view-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.view-spinner{animation:none}}

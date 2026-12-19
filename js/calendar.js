@@ -20,7 +20,7 @@ panel.addEventListener('click',event=>{
 export function popup(html){
   release()
   $('#inside').innerHTML=html
-  panel.showModal()
+  if(!panel.open)panel.showModal()
 }
 export function attach(item){
   release()
@@ -58,10 +58,10 @@ export function sample(key='birthday'){
   return {key,times,name:'c1234',items:times.map((_,i)=>i===times.length-1?{kind:'final',text:'Pack a bag. We leave on Friday!'}:{...options[i%options.length]})}
 }
 export const complete=item=>!!item&&(['photo','audio'].includes(item.kind)?!!item.file:!!item.text.trim())
-export function board(data,edit,preview=false){
+export function board(data,edit,preview=false,viewer){
   const {key,times,items}=data
   applyTheme(key)
-  const now=today()
+  const now=viewer?.today ?? today()
   if(!preview&&!edit&&now>times.at(-1)+day){
     root.className=''
     panel.close()
@@ -103,12 +103,29 @@ export function board(data,edit,preview=false){
     if(time===now&&!preview&&!edit)b.classList.add('today')
     if(edit&&complete(items[i])) b.classList.add('done')
     if(!edit&&!preview&&localStorage.getItem(id)) b.classList.add('open')
-    b.onclick=()=>{
+    b.onclick=async()=>{
       if(edit)return edit(i)
-      if(!preview&&(time>today()||today()>times.at(-1)+day))return board(data)
+      if(viewer){
+        popup('<p role="status" aria-busy="true"><span class="view-spinner" aria-hidden="true"></span>Opening your surprise…</p>')
+        const pending=$('#inside').firstElementChild
+        try{
+          const item=await viewer.open(i)
+          if(!panel.open || !pending.isConnected)return
+          if(!item){panel.close();await viewer.refresh();return}
+          show(item,last)
+        }catch{
+          if(panel.open && pending.isConnected){
+            pending.removeAttribute('aria-busy')
+            pending.textContent='Could not open this surprise. Close and try again.'
+          }
+          return
+        }
+      }else{
+        if(!preview&&(time>today()||today()>times.at(-1)+day))return board(data)
+        show(complete(items[i])?items[i]:{kind:'letter',text:'This day is still empty.'},last)
+      }
       if(!preview)localStorage.setItem(id,'1')
       b.classList.add('open')
-      show(complete(items[i])?items[i]:{kind:'letter',text:'This day is still empty.'},i===times.length-1)
     }
 
   })

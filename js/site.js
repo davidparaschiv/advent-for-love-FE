@@ -1,3 +1,4 @@
+export const prototype=['localhost','127.0.0.1'].includes(location.hostname)
 import {priceFor,themes,art} from './themes.js'
 export const $ = s=>document.querySelector(s)
 export const token='87d54520c47f42a2bfe75cb63e1329280a498acf10de4dc185bcee66ec0ef841'
