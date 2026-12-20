@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Create calendar · Advent for Love</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/favicon-180.png">
@@ -14,11 +14,12 @@
 <script type="module" src="js/editor.js"></script>
 </head>
 <body>
-<header></header>
+<header><h1>Create a calendar</h1></header>
 <main class="wrap">
-<section id="workspace"></section>
+<section id="workspace" class="view-status">
+<p role="status"><span class="view-spinner" aria-hidden="true"></span>Opening your editor…</p>
+</section>
 <dialog id="panel"><button class="close" aria-label="Close">×</button><div id="inside"></div></dialog>
 </main>
-<footer></footer>
 </body>
 </html>

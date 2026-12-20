@@ -1,10 +1,10 @@
 export const themes = {
-  valentines: {name:"Valentine’s Day", period:"February 1–14", month:2, days:14, color:"#b60631"},
-  birthday: {name:"Birthday", period:"7 days to their birthday", days:7, color:"#144ac1"},
-  anniversary: {name:"Anniversary", period:"7 days to your anniversary", days:7, color:"#81311b"},
-  christmas: {name:"Christmas", period:"December 1–24", month:12, days:24, color:"#006044"},
-  "womens-day": {name:"International Women’s Day", period:"March 1–8", month:3, days:8, color:"#007660"},
-  "just-because": {name:"Just Because", period:"One full month", color:"#43249e"}
+  valentines: {name:"Valentine’s Day", period:"February 1–14", month:2, days:14, color:"#ae103c", deep:"#48091e", light:"#f86184", paper:"#fff5f5", hue:0},
+  birthday: {name:"Birthday", period:"7 days to their birthday", days:7, color:"#1645a1", deep:"#081d51", light:"#43b9fb", paper:"#f1f8ff", hue:222},
+  anniversary: {name:"Anniversary", period:"7 days to your anniversary", days:7, color:"#84411d", deep:"#361409", light:"#e69755", paper:"#fff6e6", hue:32},
+  christmas: {name:"Christmas", period:"December 1–24", month:12, days:24, color:"#006344", deep:"#032c24", light:"#39b280", paper:"#f2faf2", hue:154},
+  "womens-day": {name:"International Women’s Day", period:"March 1–8", month:3, days:8, color:"#962459", deep:"#490f36", light:"#ef79b0", paper:"#fff3fa", hue:335},
+  "just-because": {name:"Just Because", period:"One full month", color:"#5735a4", deep:"#180f42", light:"#a588ff", paper:"#f6f3ff", hue:266}
 }
 // A full calendar month always falls in the highest price tier.
 export function priceFor(days) {
@@ -13,11 +13,18 @@ export function priceFor(days) {
 }
 export const art = key => 'assets/calendars/'+key+'.webp'
 export function applyTheme(key){
-  document.documentElement.style.setProperty('--accent',themes[key].color)
-  document.documentElement.style.setProperty('--art', `url("../assets/boards/${key}.webp")`)
+  const {color,deep,light,paper,hue}=themes[key]
+  const style=document.documentElement.style
+  style.setProperty('--accent',color)
+  style.setProperty('--deep',deep)
+  style.setProperty('--light',light)
+  style.setProperty('--paper',paper)
+  style.setProperty('--hue',hue+'deg')
+  style.setProperty('--art', `url("${new URL('../assets/boards/'+key+'.webp',import.meta.url)}")`)
 }
 const format = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 export const pretty = time => format.format(time)
+export const period = times => format.formatRange(times[0],times.at(-1))
 export const day = 86400000
 export function today(){
   const d = new Date()

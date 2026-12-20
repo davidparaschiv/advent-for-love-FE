@@ -3,8 +3,8 @@ import {present,surpriseMarkup} from './surprises.js'
 import {preparePhoto} from './photo.js'
 import {voiceRecorder} from './media.js'
 import {$} from './site.js'
-import {priceFor,themes,applyTheme,dates,day,today,pretty,iso,art} from './themes.js'
-import {root,popup,attach,showSurprise,board,kinds,complete} from './calendar.js'
+import {priceFor,themes,applyTheme,dates,day,today,pretty,period,iso,art} from './themes.js'
+import {root,popup,attach,showSurprise,board,kinds,complete,markComplete} from './calendar.js'
 import {save,read} from './storage.js'
 const requested=new URLSearchParams(location.search).get('theme')
 let draft=await read('draft')
@@ -29,14 +29,24 @@ let data, timer
 const options=Object.entries(themes).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join('')
 function start(){
   root.className='setup'
-  root.innerHTML=`<div class="cover"><img alt="" id="cover"></div><section class="details"><h1>Create a calendar</h1>
-  <div class="actions entry">${draft?'<button id="resume" class="btn">Continue draft</button>':''}
-  ${current?'<button id="resumePaid" class="link">Edit saved calendar</button>':'<button id="login" class="link">Open an existing calendar</button>'}</div>
-  <form><label>Occasion<select id="theme">${options}</select></label>
-  <label>Calendar name<input id="name" required maxlength="60" pattern=".*\\S.*" autocomplete="off"></label>
-  <label id="when"></label><small id="range"></small>
-  <button class="btn">${draft?'Replace draft and start':'Start creating'}</button>
-  <small id="startStatus" role="status"></small></form></section>`
+  root.innerHTML=`<label class="cover">
+    <img alt="" id="cover" width="1000" height="1000">
+    <span aria-hidden="true"><small>Occasion</small><strong></strong><span>Change</span></span>
+    <select id="theme" form="new-calendar" aria-label="Occasion">${options}</select>
+  </label>
+  <div class="details">
+    <form id="new-calendar">
+      <label>Calendar name<input id="name" autocapitalize="off" spellcheck="false" required maxlength="60" pattern=".*\\S.*" autocomplete="off"></label>
+      <label id="when"></label>
+      <div id="range" aria-live="polite"><span></span><strong></strong></div>
+      <button class="btn">${draft?'Replace draft and start':'Start creating'}</button>
+      <small id="startStatus" role="status"></small>
+    </form>
+    <div class="entry">
+      ${draft?'<button id="resume">Continue draft</button>':''}
+      ${current?'<button id="resumePaid">Edit saved calendar</button>':'<button id="login">Open an existing calendar</button>'}
+    </div>
+  </div>`
   if(loadFailed)$('#login').textContent='Reconnect to your calendar'
   if(draft) $('#resume').onclick=()=>openEditor(draft)
   if(current) $('#resumePaid').onclick=()=>openEditor(current)
@@ -47,6 +57,7 @@ function start(){
     const t=themes[select.value],now=today(),year=Number(iso(now).slice(0,4))
     applyTheme(select.value)
     $('#cover').src=art(select.value)
+    $('.cover strong').textContent=t.name
     const first=year+(t.month&&dates(select.value,String(year)).at(-1)<now?1:0)
     $('#when').innerHTML=t.month?'Year<select id="date">'+[first,first+1,first+2].map(n=>'<option>'+n+'</option>').join('')+'</select>':
       t.days?`Event date<input required id="date" type="date" min="${iso(now)}" value="${iso(now+6*day)}">`:
@@ -55,13 +66,14 @@ function start(){
       const el=$('#date')
       if(!el.value||!el.validity.valid)return
       const times=dates(select.value,el.value)
-      $('#range').textContent=pretty(times[0])+' – '+pretty(times.at(-1))+' · '+priceFor(times.length)
+      $('#range span').textContent=period(times)
+      $('#range strong').textContent=priceFor(times.length)
     }
     $('#date').oninput()
   }
   select.onchange=update
   update()
-  $('form').onsubmit=async e=>{
+  $('#new-calendar').onsubmit=async e=>{
     e.preventDefault()
     const name=$('#name').value.trim()
     if(!name)return
@@ -97,7 +109,7 @@ function start(){
   }
 }
 function login(){
-  popup(`<h2>Open your calendar</h2><form><label>Calendar name<input id="user" required></label><label>Password<input type="password" id="pass" required></label>
+  popup(`<h2>Open your calendar</h2><form><label>Calendar name<input id="user" autocapitalize="off" autocomplete="username" required></label><label>Password<input type="password" id="pass" autocomplete="current-password" required></label>
   <small role="alert"></small><button class="btn">Open calendar</button></form>`)
   $('#inside form').onsubmit=async e=>{
     e.preventDefault()
@@ -126,33 +138,36 @@ function login(){
 function openEditor(gift){
   data=gift
   board(data,edit)
-  const heading=document.createElement("img")
-  heading.src=art(data.key)
-  heading.alt=""
-  $(".summary").prepend(heading)
-  $('#tools').innerHTML=`<h3></h3><div class="actions"><progress max="${data.times.length}" value="0" aria-label="Filled days"></progress><button id="preview" class="link">Preview calendar</button><button id="pay" class="btn">${data.id?'View calendar':'Checkout Now'}</button></div><small id="status" role="status"></small>`
+  $('#tools').innerHTML=`<h3></h3>
+    <button id="preview" type="button" role="switch" aria-checked="false">Preview<i aria-hidden="true"></i></button>`
   $('#tools h3').textContent=data.name||''
+  $('#bottom').innerHTML=`<button id="exit" class="link">Exit calendar</button>
+    <div class="completion"><small id="status" role="status"></small>
+      <progress max="${data.times.length}" value="0" aria-label="Filled days"></progress></div>
+    <button id="pay" class="btn">${data.id?'View calendar':'Checkout Now'}</button>`
   statusText()
-  $('#preview').onclick=()=>{
-    board(data,null,true)
-    const back=document.createElement('button')
-    back.className='back'
-    back.textContent='Back to editor'
-    root.prepend(back)
-    back.onclick=()=>{openEditor(data);$('#preview').focus()}
-    back.focus()
-    window.scrollTo({top:0,behavior:'instant'})
+  const toggle=$('#preview')
+  toggle.onclick=()=>{
+    const preview=root.classList.toggle('previewing')
+    root.classList.toggle('editing',!preview)
+    toggle.setAttribute('aria-checked',String(preview))
+    for(const door of root.querySelectorAll('.door')){
+      if(preview)door.removeAttribute('aria-description')
+      else{
+        door.classList.remove('open')
+        markComplete(door,data.items[door.dataset.day])
+      }
+    }
   }
   $('#pay').onclick=()=>data.id?share():checkout()
-  $('#bottom').innerHTML='<button class="link">Exit calendar</button>'
-  $('#bottom button').onclick=async()=>{
+  $('#exit').onclick=async()=>{
     if(!await persist())return
     if(data.nameHash){
       localStorage.removeItem('editorSession')
       try{await logoutCalendar(editorSession)}
       catch{
         $('#status').textContent='Signed out on this device. Could not end the server session.'
-        $('#bottom button').onclick=()=>location.replace('create.html')
+        $('#exit').onclick=()=>location.replace('create.html')
         return
       }
     }
@@ -162,8 +177,8 @@ function openEditor(gift){
 function statusText(){
   if(!$('#status'))return
   const filled=data.items.filter(complete).length
-  $('#tools progress').value=filled
-  $('#status').textContent=filled+' of '+data.times.length+' days filled'+(data.nameHash?'':' · Saved on this device')
+  $('#bottom progress').value=filled
+  $('#status').textContent=filled+' of '+data.times.length+' filled'
 }
 async function persist(){
   if(data.nameHash)return true
@@ -197,6 +212,7 @@ async function edit(i){
       await persist()
     }
   }
+  if(!root.classList.contains('editing'))return
   const last=i===data.times.length-1
   const door=document.querySelector(`[data-day="${i}"]`)
   const original=data.items[i] ?? {kind:last?'final':'letter',text:''}
@@ -218,8 +234,15 @@ async function edit(i){
   </div>`)
   const studio=$('.studio'),proof=$('.proof')
   const prompts={letter:'Your letter',voucher:'Your gift',photo:'Caption (optional)',audio:'Message (optional)',scratch:'Hidden message',final:'Your final surprise'}
+  const desktop=matchMedia('(min-width:850px)')
+  desktop.addEventListener('change',render)
   function render(){
+    if(!studio.isConnected)return
     proof.querySelector('audio')?.pause()
+    if(!desktop.matches){
+      proof.replaceChildren()
+      return
+    }
     proof.innerHTML=surpriseMarkup(item.kind,last)
     attach(item)
     present(proof,item,last,false)
@@ -262,11 +285,31 @@ async function edit(i){
         persist()
       })
     }else if(photo){
-      upload.innerHTML='<label>Photograph<input type="file" accept="image/*,.heic,.heif"><small role="status"></small></label>'
+      upload.innerHTML=`<label class="picker">
+        <input aria-label="Photograph" type="file" accept="image/*,.heic,.heif">
+        <img alt="" hidden>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="2.5" y="3" width="19" height="18" rx="4"/>
+          <circle cx="8" cy="8.5" r="1.6"/>
+          <path d="M3 17l5-4 3 2 5-6 5 6"/>
+        </svg><span></span>
+      </label><small role="status"></small>`
       const file=upload.querySelector('input')
       const status=upload.querySelector('small')
       const submit=$('#inside button[type=submit]')
-      file.required=!item.file
+      const thumb=upload.querySelector('img')
+      let thumbUrl
+      dispose=()=>{if(thumbUrl)URL.revokeObjectURL(thumbUrl)}
+      function updatePicker(){
+        file.required=!item.file
+        upload.querySelector('span').textContent=item.file?'Change photo':'Choose photo'
+        if(!item.file)return
+        dispose()
+        const image=item.file.bytes ? new Blob([item.file.bytes],{type:item.file.type}) : item.file
+        thumb.src=typeof image==='string' ? image : (thumbUrl=URL.createObjectURL(image))
+        thumb.hidden=false
+      }
+      updatePicker()
       file.onchange=async()=>{
         const selected=file.files[0]
         if(!selected)return
@@ -277,7 +320,7 @@ async function edit(i){
           const bytes=await photo.arrayBuffer()
           if(!file.isConnected)return
           item.file={bytes,type:photo.type}
-          file.required=false
+          updatePicker()
           status.textContent=''
           render()
           persist()
@@ -302,7 +345,8 @@ async function edit(i){
   }
   text.oninput=()=>{
     item.text=text.value
-    proof.querySelector('.message').textContent=item.text
+    const message=proof.querySelector('.message')
+    if(message)message.textContent=item.text
     clearTimeout(timer)
     timer=setTimeout(persist,250)
   }
@@ -337,8 +381,9 @@ async function edit(i){
     panel.close()
   }
   $('#panel').addEventListener('close',()=>{
+    desktop.removeEventListener('change',render)
     dispose?.()
-    door.classList.toggle('done',complete(data.items[i]))
+    markComplete(door,data.items[i])
     persist()
   },{once:true})
 }
@@ -346,7 +391,7 @@ window.addEventListener('pagehide',()=>{if(data&&$('#status'))persist()})
 function checkout(){
   const empty=data.items.findIndex(item=>!complete(item))
   if(empty>=0){
-    popup(`<h2>One more step</h2><p>Fill every day before checkout.</p><button class="btn">Fill ${pretty(data.times[empty])}</button>`)
+    popup(`<section class="next-day"><h2>One more step</h2><p>Fill every day before checkout.</p><button class="btn">Fill ${pretty(data.times[empty])}</button></section>`)
     $('#inside button').onclick=()=>edit(empty)
     return
   }
@@ -355,7 +400,7 @@ function checkout(){
     <h2>Review your order</h2>
     <div class="checkout-item">
       <img src="${art(data.key)}" width="56" height="56" alt="">
-      <div><strong>${themes[data.key].name} calendar</strong><small>${days} days</small></div>
+      <div><strong>${themes[data.key].name}</strong><small>${days} days</small></div>
     </div>
     <dl class="checkout-total"><dt>One-time payment</dt><dd>${priceFor(days)}</dd></dl>
     <form>
@@ -433,7 +478,11 @@ function share(paymentSuccess=false){
         <rect x="2" y="5" width="10" height="11" rx="2"/><path d="M5 5V3Q5 1 7 1H13Q15 1 15 3V11Q15 13 12 13"/>
       </svg>Copy link</button>
     </section>`)
-  }else popup('<h2>Your calendar</h2><input readonly aria-label="Calendar link"><div class="actions"><button class="link">Copy link</button><a class="btn">View calendar</a></div>')
+  }else popup(`<section class="sharing">
+    <h2>Your calendar</h2>
+    <label>Calendar link<input readonly aria-label="Calendar link"></label>
+    <div class="actions"><button class="link">Copy link</button><a class="btn">View calendar</a></div>
+  </section>`)
   const input=$('#inside input')
   if(input)input.value=url
   $('#inside a').href=url
@@ -452,7 +501,7 @@ function share(paymentSuccess=false){
 }
 async function paymentReturn(payment){
   root.className='view-status'
-  root.innerHTML='<p role="status">Checking your payment…</p>'
+  root.innerHTML='<p role="status"><span class="view-spinner" aria-hidden="true"></span>Checking your payment…</p>'
   try{
     if(payment==='cancelled'){
       await cancelOrder(draft.order)
@@ -477,7 +526,7 @@ async function paymentReturn(payment){
       await new Promise(resolve=>setTimeout(resolve,2000))
     }
   }catch{}
-  root.innerHTML='<p role="status">Payment confirmation pending. Check your email before trying again.</p><button class="btn">Check again</button><a href="create.html">Back to editor</a>'
+  root.innerHTML='<h1>Payment pending</h1><p role="status">Check your email before trying again.</p><button class="btn">Check again</button><a href="create.html">Back to editor</a>'
   root.querySelector('button').onclick=()=>paymentReturn('success')
 }
 const payment=new URLSearchParams(location.search).get('payment')

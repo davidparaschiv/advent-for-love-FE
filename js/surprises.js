@@ -8,9 +8,9 @@ const titles = {
 const seal='<div class="seal" aria-hidden="true">♥</div>'
 const ornament='<div class="ornament" aria-hidden="true">✦ ♥ ✦</div>'
 const decorations={
-  letter:`<div class="envelope-flap">${seal}</div>`,
+  letter:seal,
   photo:'<div class="bow" aria-hidden="true"><i></i></div>',
-  audio:'<div class="record" aria-hidden="true"><i>♥</i></div>',
+  audio:'<div class="turntable" aria-hidden="true"><div class="record"><i>♥</i></div></div>',
   scratch:'<div class="stars" aria-hidden="true">✦ ★ ✦</div>',
   voucher:'<img class="voucher-bow" src="assets/brand/voucher-bow.webp" alt="">',
   final:''
@@ -53,18 +53,33 @@ export function present(panel,item,last,animate=true) {
     audio.onplay=()=>card.classList.add('spinning')
     audio.onpause=()=>card.classList.remove('spinning')
   }
-  if(!animate||!last||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  card.classList.add('reveal')
+  if(item.kind==='letter'){
+    const mail=document.createElement('div')
+    mail.className='mail'
+    mail.setAttribute('aria-hidden','true')
+    mail.innerHTML=`<div class="envelope">
+      <div class="stationery"></div><div class="pocket"></div>
+      <div class="flap">${seal}</div>
+    </div>`
+    card.after(mail)
+    mail.addEventListener('animationend',event=>{
+      if(event.target===mail)mail.remove()
+    })
+  }
+  if(!last)return
   const scene=document.createElement('div')
   scene.className='unwrapping'
   scene.setAttribute('aria-hidden','true')
   scene.innerHTML='<div class="present"><div class="lid"><div class="bow"><i></i></div></div></div>'
   card.after(scene)
   // Keep the burst inside the dialog top layer. Closing it clears every particle.
-  for(let i=0;i<88;i++){
+  for(let i=0;i<36;i++){
     const spark=document.createElement('i')
     spark.className='spark'
-    spark.textContent=['✦','♥','✧','◆'][i%4]
-    spark.style.color=['#ffc745','#df092d','#fff3b1'][i%3]
+    spark.textContent=i%3?'✦':'✧'
+    spark.style.color=['#ffdc90','var(--light)','var(--paper)'][i%3]
     const angle=Math.random()*Math.PI*2
     const radius=24+Math.random()*48
     const x=Math.cos(angle)*radius, y=Math.sin(angle)*radius
@@ -75,5 +90,5 @@ export function present(panel,item,last,animate=true) {
       {transform:`translate(${x}vmin,${y+35}vmin) rotate(340deg) scale(.5)`,opacity:0}
     ],{duration:1100+Math.random()*1100,delay:890+Math.random()*240,fill:'both',easing:'ease-out'})
   }
-  scene.animate([{opacity:1},{opacity:0}],{delay:3050,duration:200}).onfinish=()=>scene.remove()
+  scene.animate([{opacity:1},{opacity:0}],{delay:2150,duration:240}).onfinish=()=>scene.remove()
 }

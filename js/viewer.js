@@ -59,7 +59,7 @@ async function remoteBoard(){
   refreshAt=Date.now()+Math.max(1000,next-now)
   const todayIndex=data.times.indexOf(date)
   data.id=remote.nameHash
-  board(data,null,false,{
+  board(data,null,{
     today:date,
     open:index=>Date.now()>=refreshAt ? null : readDay(index),
     refresh,
