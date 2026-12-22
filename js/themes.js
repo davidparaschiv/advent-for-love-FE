@@ -1,10 +1,10 @@
 export const themes = {
-  valentines: {name:"Valentine’s Day", period:"February 1–14", month:2, days:14, color:"#ae103c", deep:"#48091e", light:"#f86184", paper:"#fff5f5", hue:0},
-  birthday: {name:"Birthday", period:"7 days to their birthday", days:7, color:"#1645a1", deep:"#081d51", light:"#43b9fb", paper:"#f1f8ff", hue:222},
-  anniversary: {name:"Anniversary", period:"7 days to your anniversary", days:7, color:"#84411d", deep:"#361409", light:"#e69755", paper:"#fff6e6", hue:32},
-  christmas: {name:"Christmas", period:"December 1–24", month:12, days:24, color:"#006344", deep:"#032c24", light:"#39b280", paper:"#f2faf2", hue:154},
-  "womens-day": {name:"International Women’s Day", period:"March 1–8", month:3, days:8, color:"#962459", deep:"#490f36", light:"#ef79b0", paper:"#fff3fa", hue:335},
-  "just-because": {name:"Just Because", period:"One full month", color:"#5735a4", deep:"#180f42", light:"#a588ff", paper:"#f6f3ff", hue:266}
+  valentines: {name:"Valentine’s Day", alt:"Red envelopes sealed with hearts and a satin bow", period:"February 1–14", month:2, days:14, color:"#ae103c", deep:"#48091e", light:"#f86184", paper:"#fff5f5", hue:0},
+  birthday: {name:"Birthday", alt:"Colorful presents under a gold bow", period:"7 days to their birthday", days:7, color:"#1645a1", deep:"#081d51", light:"#43b9fb", paper:"#f1f8ff", hue:222},
+  anniversary: {name:"Anniversary", alt:"A keepsake box filled with photographs", period:"7 days to your anniversary", days:7, color:"#84411d", deep:"#361409", light:"#e69755", paper:"#fff6e6", hue:32},
+  christmas: {name:"Christmas", alt:"Snow-covered cottages with glowing windows", period:"December 1–24", month:12, days:24, color:"#006344", deep:"#032c24", light:"#39b280", paper:"#f2faf2", hue:154},
+  "womens-day": {name:"International Women’s Day", alt:"Pink flowers and yellow mimosa blossoms", period:"March 1–8", month:3, days:8, color:"#962459", deep:"#490f36", light:"#ef79b0", paper:"#fff3fa", hue:335},
+  "just-because": {name:"Just Because", alt:"A purple night sky with stars, planets and a crescent moon", period:"One full month", color:"#5735a4", deep:"#180f42", light:"#a588ff", paper:"#f6f3ff", hue:266}
 }
 // A full calendar month always falls in the highest price tier.
 export function priceFor(days) {

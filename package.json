@@ -1,7 +1,9 @@
 {
   "name": "advent-for-love-frontend",
   "private": true,
+  "type": "module",
   "scripts": {
+    "seo": "node scripts/seo.mjs",
     "test": "playwright test",
     "test:report": "playwright show-report"
   },

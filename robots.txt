@@ -1,7 +1,17 @@
+# Search engines can read the noindex tags on the editor and viewer.
 User-agent: *
+User-agent: Googlebot
+User-agent: bingbot
 Allow: /
+Disallow: /assets/concepts/
 
+# AI search and answer engines only need the public catalog and information pages.
 User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
 Allow: /
+Disallow: /assets/concepts/
+Disallow: /create.html
+Disallow: /calendar.html
 
 Sitemap: https://advent-for-love.com/sitemap.xml

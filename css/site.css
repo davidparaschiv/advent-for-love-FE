@@ -18,6 +18,8 @@ button,.btn{cursor:pointer;background:none;border:none;padding:0}
 :focus-visible{outline:3px solid #c28319;outline-offset:3px}
 button:disabled{cursor:default}
 header{border-bottom:1px solid #f6eaea;--accent:var(--red)}
+/* Without JavaScript the same links remain usable outside the drawer. */
+header>nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 20px;padding:14px}
 .bar{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0}
 
 .menu{width:36px;height:44px;display:grid;align-content:center;gap:5px}
@@ -48,7 +50,7 @@ p{max-width:560px;margin:16px auto 24px;text-wrap:pretty}
 #catalog a{text-decoration:none}
 #catalog img{width:100%;height:auto;display:block;border-radius:15px;transition:.35s;box-shadow:0 6px 15px #46131c17}
 #catalog a:hover img{transform:translateY(-5px) rotate(-1deg)}
-#catalog h3{margin:14px 0 4px}
+#catalog :is(h2,h3){margin:14px 0 4px}
 #catalog span,small{font-size:15px;color:#764d53}
 .narrow{max-width:580px;margin:auto}
 article{text-align:left}
@@ -99,7 +101,7 @@ main:not(:has(.stage)) :is(h2,h3,p,label),#drawer nav,.details .link,#prices str
 #catalog span,small{color:var(--gold)}
 #drawer .close{color:var(--gold)}
 @supports (background-clip:text){
-  .hero h1 em,#occasions h2,#catalog h3,#drawer nav a,#prices strong,article h2{
+  .hero h1 em,#occasions h2,#catalog :is(h2,h3),#drawer nav a,#prices strong,article h2{
     background-image:linear-gradient(112deg,transparent 42%,#fff5bf 49%,transparent 55%),linear-gradient(175deg,#935300 12%,#d99b18 35%,#f2c65a 43%,#aa6a00 54%,#855006 75%,#e6ae38);
     background-size:280% 100%,100% 100%;
     background-repeat:no-repeat;
@@ -113,7 +115,7 @@ main:not(:has(.stage)) :is(h2,h3,p,label),#drawer nav,.details .link,#prices str
 }
 @keyframes gild{0%,55%{background-position:110% 0,0 0}95%,100%{background-position:-10% 0,0 0}}
 @media(forced-colors:active){
-  .hero h1 em,#occasions h2,#catalog h3,#drawer nav a,#prices strong,article h2{color:CanvasText;filter:none}
+  .hero h1 em,#occasions h2,#catalog :is(h2,h3),#drawer nav a,#prices strong,article h2{color:CanvasText;filter:none}
 }
 .scratch{border-radius:14px;border:2px solid #d59b32;background:#fff9ed;margin:24px 0 12px;min-height:145px;display:grid;place-items:center;box-shadow:0 4px 14px #b2751424}
 .scratch .message{margin:0;padding:16px;min-width:0;animation:none}
