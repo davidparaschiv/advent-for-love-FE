@@ -138,9 +138,9 @@ function login(){
 function openEditor(gift){
   data=gift
   board(data,edit)
-  $('#tools').innerHTML=`<h3></h3>
+  $('#tools').innerHTML=`<h3><span></span></h3>
     <button id="preview" type="button" role="switch" aria-checked="false">Preview<i aria-hidden="true"></i></button>`
-  $('#tools h3').textContent=data.name||''
+  $('#tools h3 span').textContent=data.name||''
   $('#bottom').innerHTML=`<button id="exit" class="link">Exit calendar</button>
     <div class="completion"><small id="status" role="status"></small>
       <progress max="${data.times.length}" value="0" aria-label="Filled days"></progress></div>
@@ -432,7 +432,7 @@ function checkout(){
         delete data.needsCancel
       }
       data.name=name.value.trim()
-      $('#tools h3').textContent=data.name
+      $('#tools h3 span').textContent=data.name
       data.order??=newOrder()
       if(!await persist()){
         status.textContent='Could not save your draft. Check browser storage.'

@@ -67,11 +67,11 @@ main:has(.stage)::before{
   padding:calc(env(safe-area-inset-top,0px) + var(--edge)) calc(env(safe-area-inset-right,0px) + var(--edge))
     calc(env(safe-area-inset-bottom,0px) + var(--edge)) calc(env(safe-area-inset-left,0px) + var(--edge))
 }
-.summary{align-self:center;min-width:0;padding:clamp(4px,1.5vh,16px) 0;color:var(--paper);text-shadow:0 2px 9px #0005}
+.summary{align-self:center;text-align:center;min-width:0;padding:clamp(4px,1.5vh,16px) 0;color:var(--paper);text-shadow:0 2px 9px #0005}
 .summary h1{font-size:clamp(30px,7.8vmin,58px);color:inherit;text-shadow:inherit;line-height:1.04}
-.summary p{margin:8px auto 0;font:italic clamp(15px,3vmin,21px)/1.2 Georgia,serif;color:#fff1cf}
-.summary p::before,.summary p::after{content:'';display:inline-block;vertical-align:middle;width:7%;height:1px;margin:0 10px;background:linear-gradient(90deg,transparent,#ffda88)}
-.summary p::after{transform:scaleX(-1)}
+.summary :is(p,h3){max-width:560px;margin:8px auto 0;letter-spacing:0;font:italic clamp(15px,3vmin,21px)/1.2 Georgia,serif;color:#fff1cf}
+.summary :is(p,h3)::before,.summary :is(p,h3)::after{content:'';display:inline-block;vertical-align:middle;width:7%;height:1px;margin:0 10px;background:linear-gradient(90deg,transparent,#ffda88)}
+.summary :is(p,h3)::after{transform:scaleX(-1)}
 #bottom:empty,#tools:empty{display:none}
 .gift{
   --across:var(--cols);--down:var(--rows);
@@ -148,7 +148,7 @@ main:has(.stage)::before{
   #workspace.stage{--edge:7px;--space:5px}
   .summary{padding:0}
   .summary h1{font-size:clamp(19px,5.6vh,28px)}
-  .summary p{margin-top:3px;font-size:13px}
+  .summary :is(p,h3){margin-top:3px;font-size:13px}
 }
 /* The ribbon only plays when opening a calendar to view it. */
 .ribbon{display:none}
