@@ -13,6 +13,7 @@ The creator can preview every day before paying once in EUR through Stripe. Ther
 
 ## Calendars and prices
 
+- [New Year's Calendar](https://advent-for-love.com/services.html#new-year): December 27 – January 1 (6 days), €2.50.
 - [Birthday](https://advent-for-love.com/services.html#birthday): 7 days to their birthday, €2.50.
 - [Anniversary](https://advent-for-love.com/services.html#anniversary): 7 days to your anniversary, €2.50.
 - [International Women’s Day](https://advent-for-love.com/services.html#womens-day): March 1–8 (8 days), €3.50.

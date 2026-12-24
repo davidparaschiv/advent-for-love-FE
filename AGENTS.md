@@ -16,7 +16,7 @@ Pentru orice decizie de produs, design sau tehnologie, aplică următoarele pond
 - Publicul principal este internațional, inclusiv din Statele Unite. România este o piață secundară. Afișează prețurile și percepe plățile în euro în toate țările.
 
 - Site-ul este exclusiv în engleză. Brand internațional fără promovarea originii românești sau asocieri cu afaceri românești.
-- Fără conturi, abonamente sau calendare gratuite. Plată unică per calendar (7 zile 2,50 €, 8–24 de zile inclusiv 3,50 €, peste 24 de zile 5,00 €) prin Stripe cu email, după finalizarea personalizării.
+- Fără conturi, abonamente sau calendare gratuite. Plată unică per calendar (6–7 zile 2,50 €, 8–24 de zile inclusiv 3,50 €, peste 24 de zile 5,00 €) prin Stripe cu email, după finalizarea personalizării.
 
 ## Creare și acces
 
@@ -29,6 +29,7 @@ Pentru orice decizie de produs, design sau tehnologie, aplică următoarele pond
 - Frontendul folosește backendul pentru autentificare, checkout Stripe și accesul destinatarului. Datele simulate sunt permise în testele automate.
 - Ziua curentă se deschide la apăsare. Zilele viitoare sunt blocate. Zilele trecute rămân accesibile. Păstrează vizibil deschise zilele deja deschise și afișează surpriza mărită la reapăsare.
 - Christmas 1–24 decembrie, Valentine's Day 1–14 februarie, International Women's Day 1–8 martie, Birthday și Anniversary câte 7 zile până la eveniment inclusiv, Just Because întreaga lună selectată (28–31 zile).
+- New Year's Calendar (`new-year`) are 6 zile, din 27 decembrie până pe 1 ianuarie inclusiv. Selectorul începe întotdeauna cu anul curent + 1. Anul selectat este anul în care se încheie calendarul. Pentru 2027, surprizele au indicii 0–5, iar ultima zi și câmpul `end` de la checkout corespund datei `2027-01-01`.
 
 ## Identitate vizuală și texte
 

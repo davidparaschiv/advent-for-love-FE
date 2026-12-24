@@ -68,7 +68,7 @@ test('navigation reaches Terms and the support email', async ({page}) => {
 
 test('catalog, prices and artwork render at the configured viewport', async ({page}) => {
   await page.goto('/')
-  await expect(page.locator('#catalog a')).toHaveCount(6)
+  await expect(page.locator('#catalog a')).toHaveCount(7)
   await expect(page.locator('.hero-gift')).toHaveJSProperty('complete', true)
   expect(await page.locator('.hero-gift').evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
   for (const path of ['/services.html', '/pricing.html']) {
@@ -76,7 +76,7 @@ test('catalog, prices and artwork render at the configured viewport', async ({pa
     await expect(page.locator('h1')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width)
   }
-  await expect(page.locator('#prices strong')).toHaveText(['€2.50','€2.50','€3.50','€3.50','€3.50','€5.00'])
+  await expect(page.locator('#prices strong')).toHaveText(['€2.50','€2.50','€2.50','€3.50','€3.50','€3.50','€5.00'])
 })
 
 async function startDraft(page, theme) {

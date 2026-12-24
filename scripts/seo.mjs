@@ -19,9 +19,9 @@ const pages = [
   {path:'', label:'Home', title:'Personalized Digital Advent Calendars',
     description:'Create a digital Advent calendar with personal photos, letters and voice notes. Share a link so someone you love can open a new surprise each day.'},
   {path:'services.html', label:'Services', title:'Gift Calendars for Birthdays, Christmas & More',
-    description:'Choose a digital gift calendar for a birthday, anniversary, Valentine’s Day, Christmas, International Women’s Day or a whole month just because.'},
+    description:'Choose a digital gift calendar for a birthday, anniversary, Valentine’s Day, Christmas, New Year, International Women’s Day or a whole month just because.'},
   {path:'pricing.html', label:'Pricing', title:'Digital Gift Calendar Pricing',
-    description:`Pay once for a personalized gift calendar. Seven days cost ${priceFor(7)}, 8–24 days cost ${priceFor(24)} and a full month costs ${priceFor(31)}. No subscription.`},
+    description:`Pay once for a personalized gift calendar. 6–7 days cost ${priceFor(7)}, 8–24 days cost ${priceFor(24)} and a full month costs ${priceFor(31)}. No subscription.`},
   {path:'terms.html', label:'Terms & Conditions', title:'Terms & Conditions',
     description:'Read the Advent for Love terms for payments, saved drafts, personal content and calendar access. Find company information and contact support.'}
 ]
@@ -31,7 +31,7 @@ const occasions = Object.entries(themes).map(([key,t])=>({
 }))
 const byPrice = [...occasions].sort((a,b)=>(a.days??31)-(b.days??31))
 const service = t => ({
-  '@type':'Service', '@id':base+'services.html#'+t.key, name:t.name+' gift calendar',
+  '@type':'Service', '@id':base+'services.html#'+t.key, name:t.name.endsWith('Calendar') ? t.name : t.name+' gift calendar',
   image:base+t.image, provider:{'@id':organization['@id']}
 })
 

@@ -44,7 +44,7 @@ for (const viewport of sizes) {
     test('catalog and navigation fit without clipping', async ({page},info) => {
       await page.goto('/')
       await expect(page.locator('#intro')).toBeHidden()
-      await expect(page.locator('#catalog a')).toHaveCount(6)
+      await expect(page.locator('#catalog a')).toHaveCount(7)
       await fit(page, 'body', ['header .bar','main','.hero h1','.hero-gift','#catalog a','footer'])
       await fit(page, 'header .bar', ['.menu','.logo','.btn'])
       await screenshot(page,info,'Home')
@@ -54,7 +54,7 @@ for (const viewport of sizes) {
       }
       await fit(page, '#drawer', ['.close','nav a'])
       await page.getByRole('link',{name:'Pricing'}).click()
-      await expect(page.locator('#prices strong')).toHaveCount(6)
+      await expect(page.locator('#prices strong')).toHaveCount(7)
       await fit(page, '#prices', ['a','a span','a img','a strong'])
     })
 

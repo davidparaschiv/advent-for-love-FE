@@ -58,7 +58,8 @@ function start(){
     applyTheme(select.value)
     $('#cover').src=art(select.value)
     $('.cover strong').textContent=t.name
-    const first=year+(t.month&&dates(select.value,String(year)).at(-1)<now?1:0)
+    const skipCurrentYear=t.nextYear || (t.month && dates(select.value,String(year)).at(-1)<now)
+    const first=skipCurrentYear ? year+1 : year
     $('#when').innerHTML=t.month?'Year<select id="date">'+[first,first+1,first+2].map(n=>'<option>'+n+'</option>').join('')+'</select>':
       t.days?`Event date<input required id="date" type="date" min="${iso(now)}" value="${iso(now+6*day)}">`:
       `Month<input required id="date" type="month" pattern="[0-9]{4}-(0[1-9]|1[012])" min="${iso(now).slice(0,7)}" value="${iso(now).slice(0,7)}">`

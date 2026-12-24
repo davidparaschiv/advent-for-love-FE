@@ -4,7 +4,8 @@ export const themes = {
   anniversary: {name:"Anniversary", alt:"A keepsake box filled with photographs", period:"7 days to your anniversary", days:7, color:"#84411d", deep:"#361409", light:"#e69755", paper:"#fff6e6", hue:32},
   christmas: {name:"Christmas", alt:"Snow-covered cottages with glowing windows", period:"December 1–24", month:12, days:24, color:"#006344", deep:"#032c24", light:"#39b280", paper:"#f2faf2", hue:154},
   "womens-day": {name:"International Women’s Day", alt:"Pink flowers and yellow mimosa blossoms", period:"March 1–8", month:3, days:8, color:"#962459", deep:"#490f36", light:"#ef79b0", paper:"#fff3fa", hue:335},
-  "just-because": {name:"Just Because", alt:"A purple night sky with stars, planets and a crescent moon", period:"One full month", color:"#5735a4", deep:"#180f42", light:"#a588ff", paper:"#f6f3ff", hue:266}
+  "just-because": {name:"Just Because", alt:"A purple night sky with stars, planets and a crescent moon", period:"One full month", color:"#5735a4", deep:"#180f42", light:"#a588ff", paper:"#f6f3ff", hue:266},
+  "new-year": {name:"New Year's Calendar", alt:"Gold fireworks and a midnight clock on a teal gift calendar", period:"December 27 – January 1", month:1, endDay:1, nextYear:true, days:6, color:"#006979", deep:"#002333", light:"#2ee2d0", paper:"#eefffb", hue:184}
 }
 // A full calendar month always falls in the highest price tier.
 export function priceFor(days) {
@@ -34,7 +35,8 @@ export const iso = time => new Date(time).toISOString().slice(0,10)
 export function dates(key,value){
   const t = themes[key]
   const [year,month,date] = value.split('-').map(Number)
-  const start = t.month ? Date.UTC(year,t.month-1,1) : date ? Date.UTC(year,month-1,date-6) : Date.UTC(year,month-1,1)
   const count = t.days || new Date(Date.UTC(year,month,0)).getUTCDate()
-  return Array.from({length:count},(_,i)=>start+i*day)
+  // The selector names the year of the last door, even when the first is in December.
+  const end = t.month ? Date.UTC(year,t.month-1,t.endDay ?? count) : Date.UTC(year,month-1,date ?? count)
+  return Array.from({length:count},(_,i)=>end-(count-1-i)*day)
 }
