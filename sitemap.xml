@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://advent-for-love.com/</loc>
+    <image:image><image:loc>https://advent-for-love.com/assets/brand/gift-velvet.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://advent-for-love.com/services.html</loc>
+    <image:image><image:loc>https://advent-for-love.com/assets/calendars/valentines.webp</image:loc></image:image>
+    <image:image><image:loc>https://advent-for-love.com/assets/calendars/birthday.webp</image:loc></image:image>
+    <image:image><image:loc>https://advent-for-love.com/assets/calendars/anniversary.webp</image:loc></image:image>
+    <image:image><image:loc>https://advent-for-love.com/assets/calendars/christmas.webp</image:loc></image:image>
+    <image:image><image:loc>https://advent-for-love.com/assets/calendars/womens-day.webp</image:loc></image:image>
+    <image:image><image:loc>https://advent-for-love.com/assets/calendars/just-because.webp</image:loc></image:image>
+    <image:image><image:loc>https://advent-for-love.com/assets/calendars/new-year.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://advent-for-love.com/pricing.html</loc>
+  </url>
+  <url>
+    <loc>https://advent-for-love.com/terms.html</loc>
+  </url>
+</urlset>

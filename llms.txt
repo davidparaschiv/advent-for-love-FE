@@ -1,0 +1,22 @@
+# Advent for Love
+
+> Create a personalized digital Advent calendar with photos, letters, voice notes, scratch cards and vouchers. The recipient opens one surprise each day through a shared link.
+
+The creator can preview every day before paying once in EUR through Stripe. There is no subscription. The recipient needs no account or app. Past days can be reopened until the calendar closes at midnight after the last day in the calendar’s time zone.
+
+## Public pages
+
+- [Home](https://advent-for-love.com/): Digital gift calendars and occasion previews.
+- [Gift calendars](https://advent-for-love.com/services.html): Available occasions and dates.
+- [Pricing](https://advent-for-love.com/pricing.html): One-time prices per calendar.
+- [Terms & Conditions](https://advent-for-love.com/terms.html): Payments, content, access and support from DA AGENTIA SRL at support@dasite.agency.
+
+## Calendars and prices
+
+- [New Year's Calendar](https://advent-for-love.com/services.html#new-year): December 27 – January 1 (6 days), €2.50.
+- [Birthday](https://advent-for-love.com/services.html#birthday): 7 days to their birthday, €2.50.
+- [Anniversary](https://advent-for-love.com/services.html#anniversary): 7 days to your anniversary, €2.50.
+- [International Women’s Day](https://advent-for-love.com/services.html#womens-day): March 1–8 (8 days), €3.50.
+- [Valentine’s Day](https://advent-for-love.com/services.html#valentines): February 1–14 (14 days), €3.50.
+- [Christmas](https://advent-for-love.com/services.html#christmas): December 1–24 (24 days), €3.50.
+- [Just Because](https://advent-for-love.com/services.html#just-because): One full month (28–31 days), €5.00.
